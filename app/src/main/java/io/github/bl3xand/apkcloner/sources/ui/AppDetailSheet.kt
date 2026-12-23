@@ -282,6 +282,7 @@ class AppDetailSheet : BottomSheetDialogFragment() {
             // The app's own name unless another one was given.
             show(options.editName, app.settings.getString(SettingKeys.CLONE_NAME).ifEmpty { entry.name })
             options.editPackage.doAfterTextChanged { options.layoutPackage.error = null }
+            options.buttonCustomIcon.visibility = android.view.View.GONE
             options.switchBadge.setOnCheckedChangeListener(null)
             options.switchBadge.isChecked = app.settings.getBool(SettingKeys.CLONE_BADGE)
             options.switchBadge.setOnCheckedChangeListener { _, _ -> saveCloneOptions(install = false) }

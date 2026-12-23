@@ -1,6 +1,7 @@
 package io.github.bl3xand.apkcloner.data
 
 import android.content.pm.ApplicationInfo
+import android.graphics.Bitmap
 import io.github.bl3xand.apkcloner.clone.CloneRequest
 import io.github.bl3xand.apkcloner.clone.build.SigningKey
 import java.io.File
@@ -25,6 +26,7 @@ class ApkSource(
         newPackage: String,
         newLabel: String,
         badgeIcon: Boolean,
+        customIcon: Bitmap? = null,
         key: SigningKey? = null,
         removedPermissions: Set<String> = emptySet(),
         patches: Set<String> = emptySet(),
@@ -33,7 +35,8 @@ class ApkSource(
         newPackage = newPackage,
         newLabel = newLabel.takeIf { it != label },
         key = key,
-        badgeIconOf = appInfo.takeIf { badgeIcon },
+        badgeIconOf = appInfo.takeIf { badgeIcon || customIcon != null },
+        customIcon = customIcon,
         removedPermissions = removedPermissions,
         patches = patches,
     )

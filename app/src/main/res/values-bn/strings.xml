@@ -152,6 +152,8 @@
     <string name="key_replace_message">বর্তমান key দিয়ে sign করা ক্লোন আর তালিকায় দেখা যাবে না বা আপডেট হবে না, যদি না সেই key আবার import করেন। দরকার হতে পারে মনে হলে আগে export করে নিন।</string>
     <string name="key_replace_confirm">বদলে ফেলুন</string>
     <string name="clone_badge">Icon-এ একটি dot দিয়ে চিহ্ন দিন</string>
+    <string name="clone_custom_icon">Gallery থেকে নিজের icon দিন</string>
+    <string name="clone_custom_icon_chosen">নিজের icon বেছে নেওয়া হয়েছে — বদলাতে tap, মুছতে long-press করুন</string>
     <string name="clone_rename_alias">ক্লোনের নামে খোঁজা</string>
     <string name="merge_too_large">এই ডিভাইসে অ্যাপটি merge করা যাবে না: এর resource table (%1$d MB)-এর জন্য Android একটি অ্যাপকে যত memory দেয়, তার চেয়ে বেশি লাগবে। দরকার নেই এমন split বাদ দিলে কাজ হতে পারে; নইলে কম্পিউটারে merge করুন।</string>
     <string name="tab_sources">সোর্স</string>

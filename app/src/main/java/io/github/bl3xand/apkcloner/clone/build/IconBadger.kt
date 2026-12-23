@@ -61,6 +61,126 @@ class IconBadger(private val context: Context) {
     }
 
     /**
+     * Files of the base APK to replace so the clone's launcher icon is the user's own
+     * [picture] instead of the original's. A plain bitmap icon file is swapped for the
+     * picture itself. An adaptive icon keeps its layers, but the foreground layer's bitmap
+     * files become the picture (full-bleed, so the launcher mask crops it like any adaptive
+     * icon) and the background layer's bitmap files become transparent; the themed
+     * (monochrome) layer is dropped so it cannot bring the original picture back. Empty when
+     * the icon is built in a way this cannot safely rewrite, e.g. a vector foreground.
+     */
+    fun customReplacements(app: ApplicationInfo, picture: Bitmap): Map<String, ByteArray> {
+        val packageManager = context.packageManager
+        val resources = packageManager.getResourcesForApplication(app)
+        val square = centerCropSquare(picture)
+
+        val activityIcons = runCatching {
+            packageManager.getPackageArchiveInfo(app.sourceDir, PackageManager.GET_ACTIVITIES)
+                ?.activities?.map { it.icon }
+        }.getOrNull().orEmpty()
+
+        val result = HashMap<String, ByteArray>()
+        for (icon in (listOf(app.icon) + activityIcons).filter { it != 0 }.distinct()) {
+            for (density in DENSITIES) {
+                runCatching {
+                    val path = resourcePath(resources, icon, density) ?: return@runCatching
+                    if (path in result) return@runCatching
+                    if (path.endsWith(".xml")) {
+                        adaptiveCustom(resources, icon, square, result)
+                    } else {
+                        result[path] = png(square, legacySize(density))
+                    }
+                }
+            }
+        }
+        return result
+    }
+
+    /** Rewrites one adaptive icon in [result]; see [customReplacements]. */
+    private fun adaptiveCustom(
+        resources: Resources,
+        icon: Int,
+        square: Bitmap,
+        result: MutableMap<String, ByteArray>,
+    ) {
+        val layers = HashMap<String, Int>()
+        resources.getXml(icon).use { parser ->
+            var depth = 0
+            while (true) {
+                when (parser.next()) {
+                    XmlPullParser.END_DOCUMENT -> break
+                    XmlPullParser.END_TAG -> depth--
+                    XmlPullParser.START_TAG -> {
+                        depth++
+                        if (depth == 1 && parser.name != "adaptive-icon") return
+                        if (depth == 2) layers[parser.name] = parser.getAttributeResourceValue(ANDROID_NS, "drawable", 0)
+                    }
+                }
+            }
+        }
+        val background = layers["background"]?.takeIf { it != 0 } ?: return
+        val foreground = layers["foreground"]?.takeIf { it != 0 } ?: return
+
+        // The picture goes in the foreground layer's bitmap files. A vector foreground has
+        // none, and swapping its XML for a picture would break the icon, so it is left alone.
+        var replaced = false
+        for (density in DENSITIES) {
+            val path = resourcePath(resources, foreground, density) ?: continue
+            if (path.endsWith(".xml") || path in result) continue
+            result[path] = png(square, adaptiveSize(density))
+            replaced = true
+        }
+        if (!replaced) return
+        // Nothing of the original may show around the picture.
+        for (density in DENSITIES) {
+            val path = resourcePath(resources, background, density) ?: continue
+            if (path.endsWith(".xml") || path in result) continue
+            result[path] = png(null, adaptiveSize(density))
+        }
+        // The same adaptive icon without its monochrome layer.
+        for (density in DENSITIES) {
+            val path = resourcePath(resources, icon, density) ?: continue
+            if (!path.endsWith(".xml") || path in result) continue
+            val document = ResXmlDocument()
+            val root = document.newElement("adaptive-icon")
+            root.newElement("background").reference(background)
+            root.newElement("foreground").reference(foreground)
+            document.refreshFull()
+            result[path] = document.bytes
+        }
+    }
+
+    /** The file a resource resolves to at [density] (0 = the screen's own), or null. */
+    private fun resourcePath(resources: Resources, id: Int, density: Int): String? = runCatching {
+        val value = TypedValue()
+        if (density == 0) resources.getValue(id, value, true)
+        else resources.getValueForDensity(id, density, value, true)
+        value.string?.toString()
+    }.getOrNull()
+
+    /** [picture] centre-cropped to a square, so it fills the icon without stretching. */
+    private fun centerCropSquare(picture: Bitmap): Bitmap {
+        val side = minOf(picture.width, picture.height)
+        if (side == picture.width && side == picture.height) return picture
+        return Bitmap.createBitmap(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side)
+    }
+
+    /** [square] as a PNG of [size] pixels; a null picture is a fully transparent square. */
+    private fun png(square: Bitmap?, size: Int): ByteArray {
+        val bitmap = if (square == null) Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        else Bitmap.createScaledBitmap(square, size, size, true)
+        return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    }
+
+    /** Pixel size of an adaptive layer (108dp) at [density]; generous when unknown. */
+    private fun adaptiveSize(density: Int): Int =
+        if (density == 0) MAX_BITMAP else (108 * density / 160).coerceIn(MIN_BITMAP, MAX_BITMAP)
+
+    /** Pixel size of a plain launcher icon (48dp) at [density], kept crisp for launchers. */
+    private fun legacySize(density: Int): Int =
+        if (density == 0) MAX_BITMAP else (48 * density / 160).coerceIn(192, MAX_BITMAP)
+
+    /**
      * The app's `<adaptive-icon>` again, with the same background, and a foreground that is the
      * original one plus the dot. Null if the original is not a plain adaptive icon.
      */

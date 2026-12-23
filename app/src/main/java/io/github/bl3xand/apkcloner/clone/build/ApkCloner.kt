@@ -66,7 +66,11 @@ class ApkCloner(private val context: Context) {
                 // is: a clone without the dot beats no clone at all.
                 val iconFiles = if (index == 0 && request.badgeIconOf != null) {
                     try {
-                        IconBadger(context).replacements(request.badgeIconOf, request.newPackage).also {
+                        IconBadger(context).let { badger ->
+                            val custom = request.customIcon
+                            if (custom != null) badger.customReplacements(request.badgeIconOf, custom)
+                            else badger.replacements(request.badgeIconOf, request.newPackage)
+                        }.also {
                             if (it.isEmpty()) AppLog.warn("${request.newPackage}: the icon is built in a way that cannot be marked")
                             else AppLog.debug("${request.newPackage}: icon marked in ${it.size} file(s)")
                         }

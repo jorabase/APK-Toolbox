@@ -1,6 +1,7 @@
 package io.github.bl3xand.apkcloner.clone
 
 import android.content.pm.ApplicationInfo
+import android.graphics.Bitmap
 import io.github.bl3xand.apkcloner.clone.build.SigningKey
 import io.github.bl3xand.apkcloner.clone.dex.PatchIds
 import java.io.File
@@ -18,6 +19,8 @@ class CloneRequest(
     val key: SigningKey? = null,
     /** Non-null to mark the clone's launcher icon with a coloured dot; the app whose icon to draw. */
     val badgeIconOf: ApplicationInfo? = null,
+    /** The user's own picture to use as the clone's launcher icon, instead of the original's. */
+    val customIcon: Bitmap? = null,
     /** Permissions of the original, by name, that the clone is made without. */
     val removedPermissions: Set<String> = emptySet(),
     /**

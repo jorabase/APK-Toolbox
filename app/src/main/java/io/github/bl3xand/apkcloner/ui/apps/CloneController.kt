@@ -1,5 +1,6 @@
 package io.github.bl3xand.apkcloner.ui.apps
 
+import android.graphics.Bitmap
 import android.net.Uri
 import io.github.bl3xand.apkcloner.R
 import io.github.bl3xand.apkcloner.clone.build.ApkCloner
@@ -44,6 +45,9 @@ class CloneController(
     /** Patches ticked for the clone being made; forgotten when another app is picked. */
     var patches: Set<String> = emptySet()
 
+    /** The user's own picture for the clone's icon; forgotten when another app is picked. */
+    var customIcon: Bitmap? = null
+
     /**
      * Package and app name to offer for a new clone of [source]: `.clone` and "Clone", or the
      * first numbered variant that is not installed yet, so an app can be cloned more than once.
@@ -66,6 +70,7 @@ class CloneController(
         selected = source
         removedPermissions = emptySet()
         patches = emptySet()
+        customIcon = null
         _state.value = CloneState.Idle
         events.tryEmit(MainEvent.SourceReady(source))
     }
@@ -99,7 +104,7 @@ class CloneController(
                     AppLog.info("Cloning ${source.packageName} ${source.versionName.orEmpty()} as $newPackage (${source.apkPaths.size} files)")
                     if (removedPermissions.isNotEmpty()) AppLog.info("Clone is made without: ${removedPermissions.joinToString()}")
                     if (patches.isNotEmpty()) AppLog.info("Clone is made with patches: ${patches.joinToString()}")
-                    val request = source.cloneRequest(newPackage, newLabel, badgeIcon, removedPermissions = removedPermissions, patches = patches)
+                    val request = source.cloneRequest(newPackage, newLabel, badgeIcon, customIcon = customIcon, removedPermissions = removedPermissions, patches = patches)
                     val startedAt = System.currentTimeMillis()
                     CloneState.Done(cloner.clone(request, sheetOutput) { percent ->
                         _state.value = CloneState.Running(percent)
@@ -133,6 +138,7 @@ class CloneController(
         if (_state.value is CloneState.Running) return
         _state.value = CloneState.Idle
         selected = null
+        customIcon = null
         scope.launch(Dispatchers.IO) {
             sheetOutput.deleteRecursively()
             pickedApk.delete()

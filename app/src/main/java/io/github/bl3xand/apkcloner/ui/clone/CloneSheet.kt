@@ -1,6 +1,9 @@
 package io.github.bl3xand.apkcloner.ui.clone
 
 import android.content.DialogInterface
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -43,6 +46,38 @@ class CloneSheet : BottomSheetDialogFragment() {
         if (uri != null) viewModel.cloning.saveResult(uri)
     }
 
+    private val pickIcon = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            val bitmap = runCatching {
+                requireContext().contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            }.getOrNull()
+            if (bitmap != null) {
+                viewModel.cloning.customIcon = downscale(bitmap)
+                renderCustomIcon()
+            }
+        }
+    }
+
+    /** Keeps a picked picture at icon size, so a huge photo does not bloat the clone. */
+    private fun downscale(bitmap: Bitmap): Bitmap {
+        val side = maxOf(bitmap.width, bitmap.height)
+        if (side <= 1024) return bitmap
+        val scale = 1024f / side
+        return Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true)
+    }
+
+    private fun renderCustomIcon() {
+        val icon = viewModel.cloning.customIcon
+        binding.options.buttonCustomIcon.setText(
+            if (icon == null) R.string.clone_custom_icon else R.string.clone_custom_icon_chosen
+        )
+        if (icon != null) {
+            binding.options.buttonCustomIcon.icon = BitmapDrawable(resources, icon)
+        } else {
+            binding.options.buttonCustomIcon.setIconResource(R.drawable.ic_label)
+        }
+    }
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = SheetCloneBinding.inflate(inflater, container, false)
         return binding.root
@@ -69,6 +104,13 @@ class CloneSheet : BottomSheetDialogFragment() {
         }
         binding.buttonClone.setOnClickListener { startClone() }
         binding.buttonInstall.setOnClickListener { viewModel.cloning.installResult() }
+        binding.options.buttonCustomIcon.setOnClickListener { pickIcon.launch("image/*") }
+        binding.options.buttonCustomIcon.setOnLongClickListener {
+            viewModel.cloning.customIcon = null
+            renderCustomIcon()
+            true
+        }
+        renderCustomIcon()
         binding.options.buttonPermissions.setOnClickListener { pickPermissions(source) }
         binding.options.buttonPatches.setOnClickListener { pickPatches() }
         renderPermissions()
@@ -150,6 +192,7 @@ class CloneSheet : BottomSheetDialogFragment() {
         binding.options.layoutPackage.isEnabled = !running && !done
         binding.options.layoutName.isEnabled = !running && !done
         binding.options.switchBadge.isEnabled = !running && !done
+        binding.options.buttonCustomIcon.isEnabled = !running && !done
         binding.options.buttonPatches.isEnabled = !running && !done
         binding.options.buttonPermissions.isEnabled = !running && !done
         binding.buttonClone.isEnabled = !running

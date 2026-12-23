@@ -51,6 +51,16 @@
         android:text="@string/clone_badge"
         android:textAppearance="?attr/textAppearanceBodyLarge" />
 
+    <!-- The user's own picture as the clone's icon, picked from the gallery. -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/buttonCustomIcon"
+        style="@style/Widget.ApkCloner.Button.Action"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/clone_custom_icon"
+        app:icon="@drawable/ic_label" />
+
     <!-- The patches a clone can be built with; opened in a picker of its own, like permissions. -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/buttonPatches"
