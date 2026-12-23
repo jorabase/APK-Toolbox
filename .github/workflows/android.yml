@@ -77,10 +77,10 @@ jobs:
           fi
 
       - name: Run unit tests
-        run: ./gradlew testDebugUnitTest --stacktrace
+        run: bash gradlew testDebugUnitTest --stacktrace
 
       - name: Build debug and release APKs
-        run: ./gradlew assembleDebug assembleRelease --stacktrace
+        run: bash gradlew assembleDebug assembleRelease --stacktrace
 
       - name: List built APKs
         run: find app/build/outputs/apk -name '*.apk' -print -exec ls -lh {} \;
