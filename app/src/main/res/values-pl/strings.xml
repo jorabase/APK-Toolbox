@@ -153,6 +153,12 @@
     <string name="clone_badge">Oznacz ikonę kropką</string>
     <string name="clone_custom_icon">Własna ikona z galerii</string>
     <string name="clone_custom_icon_chosen">Wybrano własną ikonę — dotknij, aby zmienić, przytrzymaj, aby usunąć</string>
+    <string name="clone_style_none">Brak</string>
+    <string name="clone_style_dot">Kropka</string>
+    <string name="clone_style_ring">Pierścień</string>
+    <string name="clone_style_number">Numer</string>
+    <string name="clone_style_letter">Litera</string>
+    <string name="clone_custom_icon_unsupported">Ikona tej aplikacji jest rysowana wektorowo, więc nie można umieścić na niej zdjęcia. Klon zostanie oznaczony wybranym stylem (domyślnie plakietką z numerem), aby różnił się od oryginału.</string>
     <string name="clone_rename_alias">Adresowanie po nazwie klona</string>
     <string name="merge_too_large">Tej aplikacji nie da się scalić na urządzeniu: jej tablice zasobów (%1$d MB) wymagają więcej pamięci, niż Android daje aplikacji. Odznaczenie niepotrzebnych części może pomóc; w innym razie scal ją na komputerze.</string>
     <string name="tab_sources">Źródła</string>

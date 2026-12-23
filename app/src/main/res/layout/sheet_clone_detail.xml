@@ -194,6 +194,52 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
+        <!-- Which mark this clone's icon carries; picking one rebuilds the clone. -->
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/groupBadgeStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            app:singleSelection="true"
+            app:selectionRequired="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipStyleNone"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:text="@string/clone_style_none" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipStyleDot"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:text="@string/clone_style_dot" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipStyleRing"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:text="@string/clone_style_ring" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipStyleNumber"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:text="@string/clone_style_number" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipStyleLetter"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:text="@string/clone_style_letter" />
+        </com.google.android.material.chip.ChipGroup>
+
         <!-- The user's own picture as this clone's icon; picking one rebuilds the clone. -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/buttonCustomIcon"

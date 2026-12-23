@@ -2,6 +2,7 @@ package io.github.bl3xand.apkcloner.data
 
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
+import io.github.bl3xand.apkcloner.clone.BadgeStyle
 import io.github.bl3xand.apkcloner.clone.CloneRequest
 import io.github.bl3xand.apkcloner.clone.build.SigningKey
 import java.io.File
@@ -30,13 +31,15 @@ class ApkSource(
         removedPermissions: Set<String> = emptySet(),
         patches: Set<String> = emptySet(),
         customIcon: Bitmap? = null,
+        badgeStyle: BadgeStyle = BadgeStyle.DOT,
     ) = CloneRequest(
         apks = apkPaths.map(::File),
         newPackage = newPackage,
         newLabel = newLabel.takeIf { it != label },
         key = key,
-        badgeIconOf = appInfo.takeIf { badgeIcon || customIcon != null },
+        badgeIconOf = appInfo.takeIf { customIcon != null || (badgeIcon && badgeStyle != BadgeStyle.NONE) },
         customIcon = customIcon,
+        badgeStyle = badgeStyle,
         removedPermissions = removedPermissions,
         patches = patches,
     )

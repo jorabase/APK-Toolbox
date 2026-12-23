@@ -68,8 +68,22 @@ class ApkCloner(private val context: Context) {
                     try {
                         IconBadger(context).let { badger ->
                             val custom = request.customIcon
-                            if (custom != null) badger.customReplacements(request.badgeIconOf, custom)
-                            else badger.replacements(request.badgeIconOf, request.newPackage)
+                            val style = request.badgeStyle
+                            when {
+                                custom == null -> badger.replacements(request.badgeIconOf, request.newPackage, style)
+                                else -> badger.customReplacements(request.badgeIconOf, custom).ifEmpty {
+                                    // The picture cannot go on this app's icon (a vector
+                                    // foreground). Never ship the icon unchanged: fall back
+                                    // to the chosen mark, or a number badge when none was.
+                                    val fallback = if (style == io.github.bl3xand.apkcloner.clone.BadgeStyle.NONE)
+                                        io.github.bl3xand.apkcloner.clone.BadgeStyle.NUMBER else style
+                                    AppLog.warn(
+                                        "${request.newPackage}: the custom picture cannot be used on this app's icon; " +
+                                            "marking it with the $fallback style instead"
+                                    )
+                                    badger.replacements(request.badgeIconOf, request.newPackage, fallback)
+                                }
+                            }
                         }.also {
                             if (it.isEmpty()) AppLog.warn("${request.newPackage}: the icon is built in a way that cannot be marked")
                             else AppLog.debug("${request.newPackage}: icon marked in ${it.size} file(s)")

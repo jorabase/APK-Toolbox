@@ -153,6 +153,12 @@
     <string name="clone_badge">Tandai ikon dengan titik</string>
     <string name="clone_custom_icon">Ikon kustom dari galeri</string>
     <string name="clone_custom_icon_chosen">Ikon kustom dipilih — ketuk untuk mengubah, tekan lama untuk menghapus</string>
+    <string name="clone_style_none">Tidak ada</string>
+    <string name="clone_style_dot">Titik</string>
+    <string name="clone_style_ring">Cincin</string>
+    <string name="clone_style_number">Nomor</string>
+    <string name="clone_style_letter">Huruf</string>
+    <string name="clone_custom_icon_unsupported">Ikon aplikasi ini digambar dengan vektor, jadi foto tidak dapat dipasang padanya. Klon akan ditandai dengan gaya yang dipilih (lencana nomor secara default) agar tetap berbeda dari aslinya.</string>
     <string name="clone_rename_alias">Pengalamatan menurut nama klon</string>
     <string name="merge_too_large">Aplikasi ini tidak bisa digabungkan di perangkat: tabel sumber dayanya (%1$d MB) butuh memori lebih banyak daripada yang Android berikan ke aplikasi. Membatalkan pilihan terpecah yang tidak perlu bisa membantu; kalau tidak, gabungkan di komputer.</string>
     <string name="tab_sources">Sumber</string>

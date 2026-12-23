@@ -153,6 +153,12 @@
     <string name="clone_badge">Marquer l\'icône d\'un point</string>
     <string name="clone_custom_icon">Icône personnalisée depuis la galerie</string>
     <string name="clone_custom_icon_chosen">Icône personnalisée choisie — touchez pour changer, appui long pour retirer</string>
+    <string name="clone_style_none">Aucun</string>
+    <string name="clone_style_dot">Point</string>
+    <string name="clone_style_ring">Anneau</string>
+    <string name="clone_style_number">Numéro</string>
+    <string name="clone_style_letter">Lettre</string>
+    <string name="clone_custom_icon_unsupported">L'icône de cette application est vectorielle, une photo ne peut donc pas y être mise. Le clone sera marqué avec le style choisi (un badge numéroté par défaut) pour rester différent de l'original.</string>
     <string name="clone_rename_alias">Adressement par le nom du clone</string>
     <string name="merge_too_large">Cette application ne peut pas être fusionnée sur l\'appareil : ses tables de ressources (%1$d Mo) réclament plus de mémoire que ce qu\'Android donne à une application. Désélectionner des scissions inutiles peut aider ; sinon fusionnez-la sur un ordinateur.</string>
     <string name="tab_sources">Sources</string>

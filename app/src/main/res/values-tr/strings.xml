@@ -153,6 +153,12 @@
     <string name="clone_badge">Simgeyi noktayla işaretle</string>
     <string name="clone_custom_icon">Galeriden özel simge</string>
     <string name="clone_custom_icon_chosen">Özel simge seçildi — değiştirmek için dokunun, kaldırmak için basılı tutun</string>
+    <string name="clone_style_none">Yok</string>
+    <string name="clone_style_dot">Nokta</string>
+    <string name="clone_style_ring">Halka</string>
+    <string name="clone_style_number">Numara</string>
+    <string name="clone_style_letter">Harf</string>
+    <string name="clone_custom_icon_unsupported">Bu uygulamanın simgesi vektörlerle çizildiği için üzerine fotoğraf konulamaz. Klon, orijinalinden farklı görünmesi için seçilen stille (varsayılan olarak numara rozetiyle) işaretlenecektir.</string>
     <string name="clone_rename_alias">Klon adıyla adresleme</string>
     <string name="merge_too_large">Bu uygulama cihazda birleştirilemez: kaynak tabloları (%1$d MB) Android\'in bir uygulamaya verdiğinden çok bellek ister. Gereksiz bölümlerin işaretini kaldırmak yardımcı olabilir; değilse bilgisayarda birleştirin.</string>
     <string name="tab_sources">Kaynaklar</string>

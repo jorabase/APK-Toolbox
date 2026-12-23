@@ -48,8 +48,25 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
                 requireContext().contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
             }.getOrNull()
             if (bitmap != null) {
-                io.github.bl3xand.apkcloner.data.CustomIcons.save(requireContext(), clone.app.packageName, downscale(bitmap))
-                rebuild(clone)
+                val originalInfo = clone.original?.appInfo
+                if (originalInfo != null &&
+                    !io.github.bl3xand.apkcloner.clone.build.IconBadger(requireContext()).canUseCustomIcon(originalInfo)
+                ) {
+                    // A vector icon cannot take a photo: say so instead of rebuilding a
+                    // clone that looks unchanged. The mark styles below always work.
+                    val context = requireContext()
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        context.confirm(
+                            getString(R.string.clone_custom_icon),
+                            getString(R.string.clone_custom_icon_unsupported),
+                            confirmText = getString(android.R.string.ok),
+                            cancelText = null,
+                        )
+                    }
+                } else {
+                    io.github.bl3xand.apkcloner.data.CustomIcons.save(requireContext(), clone.app.packageName, downscale(bitmap))
+                    rebuild(clone)
+                }
             }
         }
     }
@@ -173,6 +190,36 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
             io.github.bl3xand.apkcloner.data.CustomIcons.delete(context, clone.app.packageName)
             rebuild(clone)
             true
+        }
+        // The mark style: picking one saves it, drops any photo (the photo would otherwise
+        // win) and rebuilds the clone with the mark, data kept.
+        val storedStyle = io.github.bl3xand.apkcloner.data.IconStyles.load(context, clone.app.packageName)
+        val effectiveStyle = storedStyle
+            ?: if (clone.badged) io.github.bl3xand.apkcloner.clone.BadgeStyle.DOT
+            else io.github.bl3xand.apkcloner.clone.BadgeStyle.NONE
+        val checkedChip = when (effectiveStyle) {
+            io.github.bl3xand.apkcloner.clone.BadgeStyle.NONE -> binding.chipStyleNone.id
+            io.github.bl3xand.apkcloner.clone.BadgeStyle.RING -> binding.chipStyleRing.id
+            io.github.bl3xand.apkcloner.clone.BadgeStyle.NUMBER -> binding.chipStyleNumber.id
+            io.github.bl3xand.apkcloner.clone.BadgeStyle.LETTER -> binding.chipStyleLetter.id
+            io.github.bl3xand.apkcloner.clone.BadgeStyle.DOT -> binding.chipStyleDot.id
+        }
+        if (binding.groupBadgeStyle.checkedChipId != checkedChip) binding.groupBadgeStyle.check(checkedChip)
+        val styleChips = listOf(
+            binding.chipStyleNone to io.github.bl3xand.apkcloner.clone.BadgeStyle.NONE,
+            binding.chipStyleDot to io.github.bl3xand.apkcloner.clone.BadgeStyle.DOT,
+            binding.chipStyleRing to io.github.bl3xand.apkcloner.clone.BadgeStyle.RING,
+            binding.chipStyleNumber to io.github.bl3xand.apkcloner.clone.BadgeStyle.NUMBER,
+            binding.chipStyleLetter to io.github.bl3xand.apkcloner.clone.BadgeStyle.LETTER,
+        )
+        styleChips.forEach { (chip, style) ->
+            chip.isEnabled = clone.canRebuild && !busy
+            chip.setOnClickListener {
+                if (style == effectiveStyle && customIcon == null) return@setOnClickListener
+                io.github.bl3xand.apkcloner.data.IconStyles.save(context, clone.app.packageName, style)
+                io.github.bl3xand.apkcloner.data.CustomIcons.delete(context, clone.app.packageName)
+                rebuild(clone)
+            }
         }
         binding.buttonShowTracked.isVisible = tracked != null
         binding.buttonShowTracked.setOnClickListener {

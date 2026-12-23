@@ -153,6 +153,12 @@
     <string name="clone_badge">Позначити значок крапкою</string>
     <string name="clone_custom_icon">Власний значок із галереї</string>
     <string name="clone_custom_icon_chosen">Власний значок вибрано — торкніться, щоб змінити, утримуйте, щоб прибрати</string>
+    <string name="clone_style_none">Немає</string>
+    <string name="clone_style_dot">Крапка</string>
+    <string name="clone_style_ring">Кільце</string>
+    <string name="clone_style_number">Номер</string>
+    <string name="clone_style_letter">Літера</string>
+    <string name="clone_custom_icon_unsupported">Значок цього застосунку намальовано векторами, тож фото на нього поставити не можна. Клон буде позначено вибраним стилем (за замовчуванням значком із номером), щоб він відрізнявся від оригіналу.</string>
     <string name="clone_rename_alias">Адресація за ім\'ям клона</string>
     <string name="merge_too_large">Цей застосунок не можна об\'єднати на пристрої: його таблиці ресурсів (%1$d МБ) вимагають більше пам\'яті, ніж Android дає застосунку. Допомогти може зняття непотрібних сплітів; інакше об\'єднайте його на комп\'ютері.</string>
     <string name="tab_sources">Джерела</string>

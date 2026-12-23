@@ -1,5 +1,6 @@
 package io.github.bl3xand.apkcloner.data
 
+import io.github.bl3xand.apkcloner.clone.BadgeStyle
 import io.github.bl3xand.apkcloner.clone.CloneRequest
 import io.github.bl3xand.apkcloner.clone.build.SigningKey
 import io.github.bl3xand.apkcloner.sources.data.AppEntry
@@ -57,21 +58,38 @@ class CloneInfo(
      * Re-cloning the original under this clone's package name. Both builds are signed with the
      * same key, so installing the result is an ordinary in-place update that keeps the data.
      */
-    fun updateRequest(customIcon: android.graphics.Bitmap? = null): CloneRequest? = original?.takeIf { tracked == null }?.cloneRequest(app.packageName, app.label, badged, key, removedPermissions, patches, customIcon)
+    fun updateRequest(customIcon: android.graphics.Bitmap? = null, badgeStyle: BadgeStyle? = null): CloneRequest? =
+        request(customIcon, badgeStyle, removedPermissions, patches)
 
     /**
      * Re-cloning the original under this clone's package name without [removed] instead of what it
      * was made without. Both builds are signed with the same key, so installing the result is an
      * ordinary in-place update that keeps the data.
      */
-    fun permissionsRequest(removed: Set<String>, customIcon: android.graphics.Bitmap? = null): CloneRequest? =
-        original?.takeIf { tracked == null }?.cloneRequest(app.packageName, app.label, badged, key, removed, patches, customIcon)
+    fun permissionsRequest(removed: Set<String>, customIcon: android.graphics.Bitmap? = null, badgeStyle: BadgeStyle? = null): CloneRequest? =
+        request(customIcon, badgeStyle, removed, patches)
 
     /**
      * Re-cloning the original under this clone's package name with [withPatches] instead of what
      * it was built with. Both builds are signed with the same key, so installing the result is an
      * ordinary in-place update that keeps the data.
      */
-    fun patchesRequest(withPatches: Set<String>, customIcon: android.graphics.Bitmap? = null): CloneRequest? =
-        original?.takeIf { tracked == null }?.cloneRequest(app.packageName, app.label, badged, key, removedPermissions, withPatches, customIcon)
+    fun patchesRequest(withPatches: Set<String>, customIcon: android.graphics.Bitmap? = null, badgeStyle: BadgeStyle? = null): CloneRequest? =
+        request(customIcon, badgeStyle, removedPermissions, withPatches)
+
+    /**
+     * A stored style is the user's explicit choice and wins over [badged] either way - picking
+     * NUMBER on an unbadged clone marks it, picking NONE on a badged one unmarks it. With no
+     * stored style the old behaviour stands: a dot when badged, nothing otherwise.
+     */
+    private fun request(
+        customIcon: android.graphics.Bitmap?,
+        badgeStyle: BadgeStyle?,
+        removed: Set<String>,
+        withPatches: Set<String>,
+    ): CloneRequest? {
+        val style = badgeStyle ?: if (badged) BadgeStyle.DOT else BadgeStyle.NONE
+        return original?.takeIf { tracked == null }
+            ?.cloneRequest(app.packageName, app.label, style != BadgeStyle.NONE, key, removed, withPatches, customIcon, style)
+    }
 }

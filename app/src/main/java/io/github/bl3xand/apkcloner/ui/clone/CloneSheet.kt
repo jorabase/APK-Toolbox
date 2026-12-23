@@ -18,13 +18,16 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import io.github.bl3xand.apkcloner.R
+import io.github.bl3xand.apkcloner.clone.BadgeStyle
 import io.github.bl3xand.apkcloner.clone.CloneRequest
+import io.github.bl3xand.apkcloner.clone.build.IconBadger
 import io.github.bl3xand.apkcloner.compat.versionCodeLong
 import io.github.bl3xand.apkcloner.data.ApkSource
 import io.github.bl3xand.apkcloner.databinding.SheetCloneBinding
 import io.github.bl3xand.apkcloner.settings.AppSettings
 import io.github.bl3xand.apkcloner.ui.apps.CloneState
 import io.github.bl3xand.apkcloner.ui.apps.bind
+import io.github.bl3xand.apkcloner.ui.confirm
 import io.github.bl3xand.apkcloner.ui.expandFully
 import io.github.bl3xand.apkcloner.ui.look
 import io.github.bl3xand.apkcloner.ui.main.MainEvent
@@ -52,8 +55,24 @@ class CloneSheet : BottomSheetDialogFragment() {
                 requireContext().contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
             }.getOrNull()
             if (bitmap != null) {
-                viewModel.cloning.customIcon = downscale(bitmap)
-                renderCustomIcon()
+                val source = viewModel.cloning.selected
+                val installed = source != null && !source.apkPaths.first().startsWith(requireContext().cacheDir.path)
+                if (installed && !IconBadger(requireContext()).canUseCustomIcon(source.appInfo)) {
+                    // A vector icon cannot take a photo. Say so now instead of building a
+                    // clone that looks unchanged; the chosen mark style is used instead.
+                    val context = requireContext()
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        context.confirm(
+                            getString(R.string.clone_custom_icon),
+                            getString(R.string.clone_custom_icon_unsupported),
+                            confirmText = getString(android.R.string.ok),
+                            cancelText = null,
+                        )
+                    }
+                } else {
+                    viewModel.cloning.customIcon = downscale(bitmap)
+                    renderCustomIcon()
+                }
             }
         }
     }
@@ -64,6 +83,19 @@ class CloneSheet : BottomSheetDialogFragment() {
         if (side <= 1024) return bitmap
         val scale = 1024f / side
         return Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true)
+    }
+
+    /** The style chips follow the badge switch and the controller's chosen style. */
+    private fun renderStyleChips() {
+        val options = binding.options
+        options.groupBadgeStyle.isVisible = options.switchBadge.isChecked
+        val checked = when (viewModel.cloning.badgeStyle) {
+            BadgeStyle.RING -> options.chipStyleRing.id
+            BadgeStyle.NUMBER -> options.chipStyleNumber.id
+            BadgeStyle.LETTER -> options.chipStyleLetter.id
+            else -> options.chipStyleDot.id
+        }
+        if (options.groupBadgeStyle.checkedChipId != checked) options.groupBadgeStyle.check(checked)
     }
 
     private fun renderCustomIcon() {
@@ -97,7 +129,20 @@ class CloneSheet : BottomSheetDialogFragment() {
 
         settings = AppSettings(requireContext())
         binding.options.switchBadge.isChecked = settings.cloneBadge
-        binding.options.switchBadge.setOnCheckedChangeListener { _, checked -> settings.cloneBadge = checked }
+        binding.options.switchBadge.setOnCheckedChangeListener { _, checked ->
+            settings.cloneBadge = checked
+            renderStyleChips()
+        }
+        renderStyleChips()
+        val styleChips = listOf(
+            binding.options.chipStyleDot to BadgeStyle.DOT,
+            binding.options.chipStyleRing to BadgeStyle.RING,
+            binding.options.chipStyleNumber to BadgeStyle.NUMBER,
+            binding.options.chipStyleLetter to BadgeStyle.LETTER,
+        )
+        styleChips.forEach { (chip, style) ->
+            chip.setOnClickListener { viewModel.cloning.badgeStyle = style }
+        }
         binding.options.editPackage.doAfterTextChanged {
             binding.options.layoutPackage.error = null
             renderConflict()
@@ -192,6 +237,10 @@ class CloneSheet : BottomSheetDialogFragment() {
         binding.options.layoutPackage.isEnabled = !running && !done
         binding.options.layoutName.isEnabled = !running && !done
         binding.options.switchBadge.isEnabled = !running && !done
+        binding.options.groupBadgeStyle.isEnabled = !running && !done
+        for (i in 0 until binding.options.groupBadgeStyle.childCount) {
+            binding.options.groupBadgeStyle.getChildAt(i).isEnabled = !running && !done
+        }
         binding.options.buttonCustomIcon.isEnabled = !running && !done
         binding.options.buttonPatches.isEnabled = !running && !done
         binding.options.buttonPermissions.isEnabled = !running && !done

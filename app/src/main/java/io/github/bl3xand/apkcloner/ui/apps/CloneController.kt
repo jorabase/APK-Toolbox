@@ -3,6 +3,7 @@ package io.github.bl3xand.apkcloner.ui.apps
 import android.graphics.Bitmap
 import android.net.Uri
 import io.github.bl3xand.apkcloner.R
+import io.github.bl3xand.apkcloner.clone.BadgeStyle
 import io.github.bl3xand.apkcloner.clone.build.ApkCloner
 import io.github.bl3xand.apkcloner.data.ApkSource
 import io.github.bl3xand.apkcloner.data.AppRepository
@@ -48,6 +49,9 @@ class CloneController(
     /** The user's own picture for the clone's icon; forgotten when another app is picked. */
     var customIcon: Bitmap? = null
 
+    /** The mark style chosen for the clone's icon; the dot until another is picked. */
+    var badgeStyle: BadgeStyle = BadgeStyle.DOT
+
     /**
      * Package and app name to offer for a new clone of [source]: `.clone` and "Clone", or the
      * first numbered variant that is not installed yet, so an app can be cloned more than once.
@@ -71,6 +75,7 @@ class CloneController(
         removedPermissions = emptySet()
         patches = emptySet()
         customIcon = null
+        badgeStyle = BadgeStyle.DOT
         _state.value = CloneState.Idle
         events.tryEmit(MainEvent.SourceReady(source))
     }
@@ -116,7 +121,15 @@ class CloneController(
                             }
                         }
                     }
-                    val request = source.cloneRequest(newPackage, newLabel, badgeIcon, customIcon = customIcon, removedPermissions = removedPermissions, patches = patches)
+                    // The chosen style is kept by clone package, like the picture, so every
+                    // later rebuild marks the clone the same way. Switch off means NONE.
+                    val style = if (badgeIcon) badgeStyle else BadgeStyle.NONE
+                    tempDir.parentFile?.parentFile?.let { File(it, "files") }?.let { filesDir ->
+                        val dir = File(filesDir, "icon-styles").apply { mkdirs() }
+                        val safe = newPackage.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                        runCatching { File(dir, "$safe.txt").writeText(style.name) }
+                    }
+                    val request = source.cloneRequest(newPackage, newLabel, badgeIcon, customIcon = customIcon, removedPermissions = removedPermissions, patches = patches, badgeStyle = style)
                     val startedAt = System.currentTimeMillis()
                     CloneState.Done(cloner.clone(request, sheetOutput) { percent ->
                         _state.value = CloneState.Running(percent)
@@ -151,6 +164,7 @@ class CloneController(
         _state.value = CloneState.Idle
         selected = null
         customIcon = null
+        badgeStyle = BadgeStyle.DOT
         scope.launch(Dispatchers.IO) {
             sheetOutput.deleteRecursively()
             pickedApk.delete()

@@ -856,14 +856,19 @@ class SourcesInstaller private constructor(private val context: Context) {
         }
         // The icon is drawn from the APK itself: nothing is installed to take it from.
         val customIcon = io.github.bl3xand.apkcloner.data.CustomIcons.load(context, target)
-        val icon = info?.appInfo?.takeIf { app.settings.getBool(SettingKeys.CLONE_BADGE) || customIcon != null }?.apply {
+        // A stored style is the user's choice; the badge switch alone means the old dot.
+        // The switch off and no picture means no mark at all.
+        val badgeStyle = io.github.bl3xand.apkcloner.data.IconStyles.load(context, target)
+            ?: if (app.settings.getBool(SettingKeys.CLONE_BADGE)) io.github.bl3xand.apkcloner.clone.BadgeStyle.DOT
+            else io.github.bl3xand.apkcloner.clone.BadgeStyle.NONE
+        val icon = info?.appInfo?.takeIf { badgeStyle != io.github.bl3xand.apkcloner.clone.BadgeStyle.NONE || customIcon != null }?.apply {
             sourceDir = apks.first().path
             publicSourceDir = apks.first().path
         }
         AppLog.info("Building ${app.id} ${app.latestVersion} as the clone $target, without: ${removed.sorted().joinToString().ifEmpty { "-" }}, with patches: ${app.clonePatches.sorted().joinToString().ifEmpty { "-" }}")
         val name = app.settings.getStringOrNull(SettingKeys.CLONE_NAME)?.takeIf { it.isNotBlank() }
         keepOriginalManifest(app, apks.first(), info?.versionCode ?: 0)
-        return cloner.clone(CloneRequest(apks, target, name, key, icon, removed, app.clonePatches, customIcon), cloneDir(app.id)) { percent ->
+        return cloner.clone(CloneRequest(apks, target, name, key, icon, removed, app.clonePatches, customIcon, badgeStyle), cloneDir(app.id)) { percent ->
             // The build phase takes the download's place in the row: 90 is where the download
             // left it, the build fills the rest of the way to 99; 100 is only the install.
             repo.setDownload(app.id, DownloadState(90.0 + percent * 0.09))

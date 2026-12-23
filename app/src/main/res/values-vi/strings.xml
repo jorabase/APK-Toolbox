@@ -153,6 +153,12 @@
     <string name="clone_badge">Đánh dấu biểu tượng bằng dấu chấm</string>
     <string name="clone_custom_icon">Biểu tượng tùy chỉnh từ thư viện</string>
     <string name="clone_custom_icon_chosen">Đã chọn biểu tượng tùy chỉnh — chạm để đổi, nhấn giữ để xóa</string>
+    <string name="clone_style_none">Không</string>
+    <string name="clone_style_dot">Chấm</string>
+    <string name="clone_style_ring">Vòng</string>
+    <string name="clone_style_number">Số</string>
+    <string name="clone_style_letter">Chữ</string>
+    <string name="clone_custom_icon_unsupported">Biểu tượng của ứng dụng này được vẽ bằng vector nên không thể đặt ảnh lên đó. Bản sao sẽ được đánh dấu bằng kiểu đã chọn (mặc định là huy hiệu số) để vẫn khác với bản gốc.</string>
     <string name="clone_rename_alias">Địa chỉ hóa theo tên bản sao</string>
     <string name="merge_too_large">Ứng dụng này không thể gộp trên thiết bị: bảng tài nguyên của nó (%1$d MB) cần nhiều bộ nhớ hơn mức Android cấp cho một ứng dụng. Bỏ chọn các tệp tách không cần có thể giúp; không thì hãy gộp trên máy tính.</string>
     <string name="tab_sources">Nguồn</string>

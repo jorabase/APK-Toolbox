@@ -153,6 +153,12 @@
     <string name="clone_badge">Marcar o ícone com um ponto</string>
     <string name="clone_custom_icon">Ícone personalizado da galeria</string>
     <string name="clone_custom_icon_chosen">Ícone personalizado escolhido — toque para trocar, pressione e segure para remover</string>
+    <string name="clone_style_none">Nenhum</string>
+    <string name="clone_style_dot">Ponto</string>
+    <string name="clone_style_ring">Anel</string>
+    <string name="clone_style_number">Número</string>
+    <string name="clone_style_letter">Letra</string>
+    <string name="clone_custom_icon_unsupported">O ícone deste app é desenhado com vetores, então não é possível colocar uma foto nele. O clone será marcado com o estilo escolhido (um selo numerado por padrão) para continuar diferente do original.</string>
     <string name="clone_rename_alias">Endereçamento pelo nome do clone</string>
     <string name="merge_too_large">Este aplicativo não pode ser mesclado no aparelho: suas tabelas de recursos (%1$d MB) pedem mais memória do que o Android dá a um aplicativo. Desmarcar divisões desnecessárias pode ajudar; senão, mescle-o num computador.</string>
     <string name="tab_sources">Fontes</string>

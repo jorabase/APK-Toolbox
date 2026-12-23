@@ -154,6 +154,12 @@
     <string name="clone_badge">用圆点标记图标</string>
     <string name="clone_custom_icon">从图库选择自定义图标</string>
     <string name="clone_custom_icon_chosen">已选择自定义图标 — 点按更改，长按移除</string>
+    <string name="clone_style_none">无</string>
+    <string name="clone_style_dot">圆点</string>
+    <string name="clone_style_ring">圆环</string>
+    <string name="clone_style_number">数字</string>
+    <string name="clone_style_letter">字母</string>
+    <string name="clone_custom_icon_unsupported">此应用的图标是矢量绘制的，因此无法放上照片。克隆将改用所选样式标记（默认为数字徽章），以便与原应用区分。</string>
     <string name="clone_rename_alias">按克隆包名寻址</string>
     <string name="merge_too_large">无法在设备上合并此应用：其资源表（%1$d MB）所需内存超出了 Android 分配给应用的上限。取消勾选不需要的拆分包可能有帮助，否则请在电脑上合并。</string>
     <string name="tab_sources">来源</string>

@@ -17,7 +17,7 @@ class CloneRequest(
      * that clone was signed with, or the system rejects the update.
      */
     val key: SigningKey? = null,
-    /** Non-null to mark the clone's launcher icon with a coloured dot; the app whose icon to draw. */
+    /** Non-null to mark the clone's launcher icon (see [badgeStyle]); the app whose icon to draw. */
     val badgeIconOf: ApplicationInfo? = null,
     /** Permissions of the original, by name, that the clone is made without. */
     val removedPermissions: Set<String> = emptySet(),
@@ -29,6 +29,12 @@ class CloneRequest(
     val patches: Set<String> = emptySet(),
     /** The user's own picture to use as the clone's launcher icon, instead of the original's. */
     val customIcon: Bitmap? = null,
+    /**
+     * Which mark is drawn over the icon when [badgeIconOf] is set. A [customIcon] picture
+     * takes precedence; when the picture cannot be applied to this app's icon, this style is
+     * drawn instead so the clone is never left looking exactly like the original.
+     */
+    val badgeStyle: BadgeStyle = BadgeStyle.DOT,
 ) {
     /** The signature-check bypass patch: an app that self-exits on a signature mismatch stays alive. */
     val bypassSignatureCheck: Boolean get() = PatchIds.BYPASS in patches
