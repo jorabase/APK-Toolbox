@@ -26,10 +26,10 @@ class ApkSource(
         newPackage: String,
         newLabel: String,
         badgeIcon: Boolean,
-        customIcon: Bitmap? = null,
         key: SigningKey? = null,
         removedPermissions: Set<String> = emptySet(),
         patches: Set<String> = emptySet(),
+        customIcon: Bitmap? = null,
     ) = CloneRequest(
         apks = apkPaths.map(::File),
         newPackage = newPackage,
