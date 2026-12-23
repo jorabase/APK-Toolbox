@@ -166,7 +166,7 @@
     <string name="clone_style_ring">Ring</string>
     <string name="clone_style_number">Number</string>
     <string name="clone_style_letter">Letter</string>
-    <string name="clone_custom_icon_unsupported">This app's icon is drawn with vectors, so a photo cannot be put on it. The clone will be marked with the chosen style (a number badge by default) instead, so it still looks different from the original.</string>
+    <string name="clone_custom_icon_unsupported">This app\'s icon is drawn with vectors, so a photo cannot be put on it. The clone will be marked with the chosen style (a number badge by default) instead, so it still looks different from the original.</string>
     <string name="clone_rename_alias">Addressing by the clone name</string>
     <string name="merge_too_large">This app cannot be merged on the device: its resource tables (%1$d MB) need more memory than Android gives an app. Deselecting splits you do not need may help; otherwise merge it on a computer.</string>
     <string name="tab_sources">Sources</string>

@@ -158,7 +158,7 @@
     <string name="clone_style_ring">Anello</string>
     <string name="clone_style_number">Numero</string>
     <string name="clone_style_letter">Lettera</string>
-    <string name="clone_custom_icon_unsupported">L'icona di questa app è disegnata con vettori, quindi non è possibile metterci una foto. Il clone sarà contrassegnato con lo stile scelto (un badge numerato per impostazione predefinita) in modo da distinguersi dall'originale.</string>
+    <string name="clone_custom_icon_unsupported">L\'icona di questa app è disegnata con vettori, quindi non è possibile metterci una foto. Il clone sarà contrassegnato con lo stile scelto (un badge numerato per impostazione predefinita) in modo da distinguersi dall\'originale.</string>
     <string name="clone_rename_alias">Indirizzamento per nome del clone</string>
     <string name="merge_too_large">Quest\'app non può essere unita sul dispositivo: le sue tabelle di risorse (%1$d MB) richiedono più memoria di quanta Android ne conceda a un\'app. Deselezionare gli APK divisi che non servono può aiutare; altrimenti uniscila su un computer.</string>
     <string name="tab_sources">Fonti</string>
