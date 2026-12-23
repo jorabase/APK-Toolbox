@@ -151,6 +151,8 @@
     <string name="key_replace_message">현재 키로 서명된 클론은 이 키를 다시 가져오기 전까지 목록에 나타나지 않고 업데이트되지 않습니다. 필요할 수 있다면 먼저 내보내세요.</string>
     <string name="key_replace_confirm">바꾸기</string>
     <string name="clone_badge">아이콘에 점 표시</string>
+    <string name="clone_custom_icon">갤러리에서 사용자 지정 아이콘</string>
+    <string name="clone_custom_icon_chosen">사용자 지정 아이콘 선택됨 — 탭하여 변경, 길게 눌러 제거</string>
     <string name="clone_rename_alias">클론 이름으로 주소 지정</string>
     <string name="merge_too_large">이 앱은 기기에서 병합할 수 없습니다: 리소스 테이블(%1$d MB)이 Android가 앱에 주는 것보다 많은 메모리를 요구합니다. 필요 없는 분할의 선택을 해제하면 도움이 될 수 있습니다; 아니면 컴퓨터에서 병합하세요.</string>
     <string name="tab_sources">소스</string>

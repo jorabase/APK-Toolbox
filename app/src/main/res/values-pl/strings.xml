@@ -151,6 +151,8 @@
     <string name="key_replace_message">Klony podpisane obecnym kluczem przestaną być wymieniane i aktualizowane, dopóki znów nie zaimportujesz tego klucza. Wyeksportuj go najpierw, jeśli może się przydać.</string>
     <string name="key_replace_confirm">Zastąp</string>
     <string name="clone_badge">Oznacz ikonę kropką</string>
+    <string name="clone_custom_icon">Własna ikona z galerii</string>
+    <string name="clone_custom_icon_chosen">Wybrano własną ikonę — dotknij, aby zmienić, przytrzymaj, aby usunąć</string>
     <string name="clone_rename_alias">Adresowanie po nazwie klona</string>
     <string name="merge_too_large">Tej aplikacji nie da się scalić na urządzeniu: jej tablice zasobów (%1$d MB) wymagają więcej pamięci, niż Android daje aplikacji. Odznaczenie niepotrzebnych części może pomóc; w innym razie scal ją na komputerze.</string>
     <string name="tab_sources">Źródła</string>

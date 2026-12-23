@@ -151,6 +151,8 @@
     <string name="key_replace_message">النسخ المطابقة الموقَّعة بالمفتاح الحالي ستختفي من القائمة وتتوقف عن التحديث حتى تستورد ذلك المفتاح مجددًا. صدِّره أولًا إن قد تحتاجه.</string>
     <string name="key_replace_confirm">استبدال</string>
     <string name="clone_badge">وسم الأيقونة بنقطة</string>
+    <string name="clone_custom_icon">أيقونة مخصصة من المعرض</string>
+    <string name="clone_custom_icon_chosen">تم اختيار أيقونة مخصصة — اضغط للتغيير، واضغط مطولًا للإزالة</string>
     <string name="clone_rename_alias">العنونة باسم النسخة المطابقة</string>
     <string name="merge_too_large">لا يمكن دمج هذا التطبيق على الجهاز: جداول موارده (%1$d ميغابايت) تطلب ذاكرة أكثر مما يمنح Android لتطبيق. قد يساعد إلغاء اختيار الأقسام غير اللازمة؛ وإلا فادمجه على حاسوب.</string>
     <string name="tab_sources">المصادر</string>

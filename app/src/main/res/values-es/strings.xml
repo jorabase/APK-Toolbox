@@ -151,6 +151,8 @@
     <string name="key_replace_message">Los clones firmados con la clave actual dejarán de aparecer y de actualizarse hasta que importe esa clave de nuevo. Expórtela primero por si la necesita.</string>
     <string name="key_replace_confirm">Reemplazar</string>
     <string name="clone_badge">Marcar el icono con un punto</string>
+    <string name="clone_custom_icon">Icono personalizado de la galería</string>
+    <string name="clone_custom_icon_chosen">Icono personalizado elegido: toca para cambiarlo, mantén pulsado para quitarlo</string>
     <string name="clone_rename_alias">Direccionamiento por el nombre del clon</string>
     <string name="merge_too_large">Esta aplicación no puede fusionarse en el dispositivo: sus tablas de recursos (%1$d MB) piden más memoria de la que Android da a una aplicación. Deseleccionar divisiones que no hagan falta puede ayudar; si no, fusiónela en un ordenador.</string>
     <string name="tab_sources">Orígenes</string>

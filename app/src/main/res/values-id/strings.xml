@@ -151,6 +151,8 @@
     <string name="key_replace_message">Klon yang ditandatangani kunci saat ini tidak akan lagi tercantum atau diperbarui sampai Anda mengimpor kunci itu lagi. Ekspor dulu bila mungkin diperlukan.</string>
     <string name="key_replace_confirm">Ganti</string>
     <string name="clone_badge">Tandai ikon dengan titik</string>
+    <string name="clone_custom_icon">Ikon kustom dari galeri</string>
+    <string name="clone_custom_icon_chosen">Ikon kustom dipilih — ketuk untuk mengubah, tekan lama untuk menghapus</string>
     <string name="clone_rename_alias">Pengalamatan menurut nama klon</string>
     <string name="merge_too_large">Aplikasi ini tidak bisa digabungkan di perangkat: tabel sumber dayanya (%1$d MB) butuh memori lebih banyak daripada yang Android berikan ke aplikasi. Membatalkan pilihan terpecah yang tidak perlu bisa membantu; kalau tidak, gabungkan di komputer.</string>
     <string name="tab_sources">Sumber</string>

@@ -151,6 +151,8 @@
     <string name="key_replace_message">現在の鍵で署名したクローンは、この鍵を再度インポートしない限り一覧に出ず、更新もされません。必要になるかもしれないなら先に書き出してください。</string>
     <string name="key_replace_confirm">置き換える</string>
     <string name="clone_badge">アイコンに点を付ける</string>
+    <string name="clone_custom_icon">ギャラリーからカスタムアイコン</string>
+    <string name="clone_custom_icon_chosen">カスタムアイコンを選択済み — タップで変更、長押しで削除</string>
     <string name="clone_rename_alias">クローン名によるアドレス指定</string>
     <string name="merge_too_large">このアプリは端末では結合できません：リソーステーブル（%1$d MB）が Android がアプリに与えるより多くのメモリを要求します。不要な分割の選択を外せば助かることがあります；だめならコンピュータで結合してください。</string>
     <string name="tab_sources">ソース</string>

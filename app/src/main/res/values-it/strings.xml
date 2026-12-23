@@ -151,6 +151,8 @@
     <string name="key_replace_message">I cloni firmati con la chiave attuale non saranno più elencati né aggiornati finché non importi di nuovo quella chiave. Esportala prima, se può servirti.</string>
     <string name="key_replace_confirm">Sostituisci</string>
     <string name="clone_badge">Segna l\'icona con un punto</string>
+    <string name="clone_custom_icon">Icona personalizzata dalla galleria</string>
+    <string name="clone_custom_icon_chosen">Icona personalizzata scelta: tocca per cambiarla, tieni premuto per rimuoverla</string>
     <string name="clone_rename_alias">Indirizzamento per nome del clone</string>
     <string name="merge_too_large">Quest\'app non può essere unita sul dispositivo: le sue tabelle di risorse (%1$d MB) richiedono più memoria di quanta Android ne conceda a un\'app. Deselezionare gli APK divisi che non servono può aiutare; altrimenti uniscila su un computer.</string>
     <string name="tab_sources">Fonti</string>

@@ -151,6 +151,8 @@
     <string name="key_replace_message">Клони, підписані поточним ключем, зникнуть зі списку і перестануть оновлюватися, доки ви знову не імпортуєте цей ключ. Спершу експортуйте його, якщо він може знадобитися.</string>
     <string name="key_replace_confirm">Замінити</string>
     <string name="clone_badge">Позначити значок крапкою</string>
+    <string name="clone_custom_icon">Власний значок із галереї</string>
+    <string name="clone_custom_icon_chosen">Власний значок вибрано — торкніться, щоб змінити, утримуйте, щоб прибрати</string>
     <string name="clone_rename_alias">Адресація за ім\'ям клона</string>
     <string name="merge_too_large">Цей застосунок не можна об\'єднати на пристрої: його таблиці ресурсів (%1$d МБ) вимагають більше пам\'яті, ніж Android дає застосунку. Допомогти може зняття непотрібних сплітів; інакше об\'єднайте його на комп\'ютері.</string>
     <string name="tab_sources">Джерела</string>

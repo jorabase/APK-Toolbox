@@ -151,6 +151,8 @@
     <string name="key_replace_message">Geçerli anahtarla imzalanmış klonlar, o anahtarı yeniden içe aktarmadıkça listelenmez ve güncellenmez. Gerekirse diye önce dışa aktarın.</string>
     <string name="key_replace_confirm">Değiştir</string>
     <string name="clone_badge">Simgeyi noktayla işaretle</string>
+    <string name="clone_custom_icon">Galeriden özel simge</string>
+    <string name="clone_custom_icon_chosen">Özel simge seçildi — değiştirmek için dokunun, kaldırmak için basılı tutun</string>
     <string name="clone_rename_alias">Klon adıyla adresleme</string>
     <string name="merge_too_large">Bu uygulama cihazda birleştirilemez: kaynak tabloları (%1$d MB) Android\'in bir uygulamaya verdiğinden çok bellek ister. Gereksiz bölümlerin işaretini kaldırmak yardımcı olabilir; değilse bilgisayarda birleştirin.</string>
     <string name="tab_sources">Kaynaklar</string>

@@ -151,6 +151,8 @@
     <string name="key_replace_message">Klone, die mit dem aktuellen Schlüssel signiert sind, werden nicht mehr aufgeführt oder aktualisiert, solange Sie diesen Schlüssel nicht wieder importieren. Exportieren Sie ihn zuerst, falls Sie ihn noch brauchen könnten.</string>
     <string name="key_replace_confirm">Ersetzen</string>
     <string name="clone_badge">Symbol mit einem Punkt markieren</string>
+    <string name="clone_custom_icon">Eigenes Symbol aus der Galerie</string>
+    <string name="clone_custom_icon_chosen">Eigenes Symbol ausgewählt — tippen zum Ändern, lange drücken zum Entfernen</string>
     <string name="clone_rename_alias">Adressierung über den Klonnamen</string>
     <string name="merge_too_large">Diese App kann auf dem Gerät nicht zusammengeführt werden: Ihre Ressourcentabellen (%1$d MB) brauchen mehr Speicher, als Android einer App gibt. Das Abwählen nicht benötigter Splits kann helfen; andernfalls führen Sie sie auf einem Computer zusammen.</string>
     <string name="tab_sources">Quellen</string>

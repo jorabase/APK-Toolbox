@@ -151,6 +151,8 @@
     <string name="key_replace_message">Các bản sao ký bằng khóa hiện tại sẽ không còn được liệt kê và cập nhật, trừ khi bạn nhập lại khóa đó. Hãy xuất nó trước nếu có thể cần.</string>
     <string name="key_replace_confirm">Thay thế</string>
     <string name="clone_badge">Đánh dấu biểu tượng bằng dấu chấm</string>
+    <string name="clone_custom_icon">Biểu tượng tùy chỉnh từ thư viện</string>
+    <string name="clone_custom_icon_chosen">Đã chọn biểu tượng tùy chỉnh — chạm để đổi, nhấn giữ để xóa</string>
     <string name="clone_rename_alias">Địa chỉ hóa theo tên bản sao</string>
     <string name="merge_too_large">Ứng dụng này không thể gộp trên thiết bị: bảng tài nguyên của nó (%1$d MB) cần nhiều bộ nhớ hơn mức Android cấp cho một ứng dụng. Bỏ chọn các tệp tách không cần có thể giúp; không thì hãy gộp trên máy tính.</string>
     <string name="tab_sources">Nguồn</string>
