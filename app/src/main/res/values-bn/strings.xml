@@ -1,8 +1,8 @@
 <resources>
     <string name="access_title">ফাইল ব্যবহারের অনুমতি দরকার</string>
-    <string name="access_description">শেয়ার করা স্টোরেজের APK নিয়ে কাজ করতে APK Toolbox-কে সব ফাইল ব্যবহারের অনুমতি দিন।</string>
+    <string name="access_description">শেয়ার করা স্টোরেজের APK নিয়ে কাজ করতে APK Toolbox Max-কে সব ফাইল ব্যবহারের অনুমতি দিন।</string>
     <string name="install_access_title">ইনস্টলের অনুমতি দরকার</string>
-    <string name="install_access_description">এখান থেকেই ক্লোন ইনস্টল ও আপডেট করতে APK Toolbox-কে অ্যাপ ইনস্টলের অনুমতি দিন।</string>
+    <string name="install_access_description">এখান থেকেই ক্লোন ইনস্টল ও আপডেট করতে APK Toolbox Max-কে অ্যাপ ইনস্টলের অনুমতি দিন।</string>
     <string name="button_grant_access">অনুমতি দিন</string>
 
     <string name="tab_apps">ক্লোন করা</string>
@@ -24,7 +24,7 @@
     <string name="clone_conflict">এই প্যাকেজ নামের একটি অ্যাপ আগেই ইনস্টল করা আছে এবং সেটি অন্য key দিয়ে sign করা: তার ওপরে ক্লোনটি ইনস্টল করা যাবে না। ক্লোনকে অন্য প্যাকেজ নাম দিন অথবা ইনস্টল করা অ্যাপটি সরিয়ে ফেলুন।</string>
     <string name="clone_conflict_remove">ইনস্টল করা অ্যাপটি সরান</string>
     <string name="error_invalid_package">অক্ষর, সংখ্যা ও underscore দিয়ে তৈরি, ডট দিয়ে আলাদা করা অন্তত দুটি অংশ ব্যবহার করুন</string>
-    <string name="signature_hint">ক্লোনটি মূল key দিয়ে নয়, APK Toolbox-এর key দিয়ে sign করা হয়: অ্যাপ বদলালেই signature আর মেলে না।</string>
+    <string name="signature_hint">ক্লোনটি মূল key দিয়ে নয়, APK Toolbox Max-এর key দিয়ে sign করা হয়: অ্যাপ বদলালেই signature আর মেলে না।</string>
     <string name="button_clone">ক্লোন করুন</string>
     <string name="button_install">ইনস্টল করুন</string>
     <string name="button_save">সেভ করুন</string>
@@ -50,7 +50,7 @@
     <string name="switch_no_updates">আপডেট ছাড়া</string>
     <string name="clone_show_in_sources">Sources-এ দেখান</string>
     <string name="clone_track">সোর্স দিয়ে ট্র্যাক করুন</string>
-    <string name="clone_track_message">ক্লোনটি ইনস্টল করা মূল অ্যাপ থেকে আবার তৈরি করা হয়, তাই মূল অ্যাপ সরালে এর আপডেটও বন্ধ হয়ে যায় — আর Google Play তার ফাইল অন্য কাউকে দেয় না। APK Toolbox প্যাকেজ নাম দিয়ে একই build রাখা store-গুলোতে (APKPure, RuStore, Galaxy Store ও অন্যান্য, একে একে) অ্যাপটি খুঁজে Sources ট্যাব থেকে ক্লোনটিকে আপডেট রাখতে পারে। তখন মূল অ্যাপটি সরিয়ে ফেলা যাবে। মূল অ্যাপের চেয়ে অন্য কারও sign করা আপডেট নেওয়া হবে না।</string>
+    <string name="clone_track_message">ক্লোনটি ইনস্টল করা মূল অ্যাপ থেকে আবার তৈরি করা হয়, তাই মূল অ্যাপ সরালে এর আপডেটও বন্ধ হয়ে যায় — আর Google Play তার ফাইল অন্য কাউকে দেয় না। APK Toolbox Max প্যাকেজ নাম দিয়ে একই build রাখা store-গুলোতে (APKPure, RuStore, Galaxy Store ও অন্যান্য, একে একে) অ্যাপটি খুঁজে Sources ট্যাব থেকে ক্লোনটিকে আপডেট রাখতে পারে। তখন মূল অ্যাপটি সরিয়ে ফেলা যাবে। মূল অ্যাপের চেয়ে অন্য কারও sign করা আপডেট নেওয়া হবে না।</string>
     <string name="detail_original_version">মূল অ্যাপের version</string>
     <string name="detail_clone_version">ক্লোনের version</string>
     <string name="detail_removed_permissions">বাদ দেওয়া permission</string>
@@ -87,13 +87,13 @@
 
     <string name="shizuku_not_running_title">Shizuku চলছে না</string>
     <string name="shizuku_not_running">Shizuku চালু করে ফিরে আসুন। ততক্ষণ সাধারণ পদ্ধতি ব্যবহার হবে।</string>
-    <string name="shizuku_description">কোনো বার্তা না দেখিয়ে ক্লোন ইনস্টল ও আপডেট করতে APK Toolbox Shizuku ব্যবহার করে। চালু করতে অনুমতি দিন; ততক্ষণ সাধারণ পদ্ধতি ব্যবহার হবে।</string>
+    <string name="shizuku_description">কোনো বার্তা না দেখিয়ে ক্লোন ইনস্টল ও আপডেট করতে APK Toolbox Max Shizuku ব্যবহার করে। চালু করতে অনুমতি দিন; ততক্ষণ সাধারণ পদ্ধতি ব্যবহার হবে।</string>
     <string name="shizuku_granted_description">নিশ্চিত না করেই আপডেট ইনস্টল হবে।</string>
     <string name="play_protect_on_title">Play Protect চালু আছে</string>
     <string name="play_protect_unknown_title">Play Protect বাধা দিতে পারে</string>
     <string name="play_protect_on_description">এটি চালু থাকলে এই পদ্ধতিতে ক্লোন background-এ আপডেট হবে না: আপনি notification পাবেন এবং নিজে আপডেট করবেন। সোর্স থেকে নেওয়া অ্যাপে এর প্রভাব পড়বে না। App scanning বন্ধ করলে এই বাধা থাকবে না, তবে ডিভাইসের সুরক্ষা কমবে।</string>
     <string name="play_protect_off_title">Play Protect বন্ধ আছে</string>
-    <string name="play_protect_off_description">ক্লোনসহ APK Toolbox দিয়ে ইনস্টল করা অ্যাপ নিশ্চিত না করেই আপডেট হবে।</string>
+    <string name="play_protect_off_description">ক্লোনসহ APK Toolbox Max দিয়ে ইনস্টল করা অ্যাপ নিশ্চিত না করেই আপডেট হবে।</string>
 
     <string name="settings_check_updates">আপডেট আছে কি না দেখুন</string>
     <string name="settings_check_updates_description">সময়মতো background-এ পরীক্ষা হবে। যা পাওয়া যাবে, তার notification পাবেন।</string>
@@ -158,7 +158,7 @@
     <string name="settings_check_sources">সোর্স থেকে নেওয়া অ্যাপ</string>
     <string name="settings_check_sources_description">Sources ট্যাবের অ্যাপগুলোর নতুন version।</string>
     <string name="settings_sources">Sources সেটিংস</string>
-    <string name="sources_share_label">APK Toolbox-এ ট্র্যাক করুন</string>
+    <string name="sources_share_label">APK Toolbox Max-এ ট্র্যাক করুন</string>
     <string name="sources_empty">এখনো কোনো অ্যাপ ট্র্যাক করা হয়নি।\nলিংক দিয়ে একটি যোগ করুন অথবা খুঁজে বের করুন।</string>
     <string name="sources_add">অ্যাপ যোগ করুন</string>
     <string name="sources_filter">Filter</string>
@@ -169,7 +169,7 @@
     <string name="settings_check_clones">ক্লোনগুলো</string>
     <string name="settings_check_clones_description">মূল অ্যাপ আপডেট হলে বা সোর্সে নতুন version এলে ক্লোনটি পুরোনো হয়ে যায়।</string>
     <string name="settings_check_on_start">অ্যাপ খুললেই পরীক্ষা করুন</string>
-    <string name="settings_check_on_start_description">APK Toolbox খোলার প্রতিবার সোর্স থেকে নেওয়া অ্যাপ ও ক্লোনের আপডেট খোঁজা হবে।</string>
+    <string name="settings_check_on_start_description">APK Toolbox Max খোলার প্রতিবার সোর্স থেকে নেওয়া অ্যাপ ও ক্লোনের আপডেট খোঁজা হবে।</string>
     <string name="settings_wifi_only">Wi-Fi-এর জন্য অপেক্ষা করুন</string>
     <string name="settings_wifi_only_description">Mobile data-তে পাওয়া আপডেট Wi-Fi যুক্ত হলেই ইনস্টল হবে।</string>
     <string name="settings_charging_only">Charger-এর জন্য অপেক্ষা করুন</string>
