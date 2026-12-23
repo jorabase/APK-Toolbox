@@ -714,7 +714,7 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private companion object {
-        const val SELF_URL = "https://github.com/bl3xand/APK-Toolbox"
+        const val SELF_URL = "https://github.com/jorabase/APK-Toolbox"
 
         /** Stores that hand out, by package name, the builds other stores publish. */
         /**

@@ -73,8 +73,8 @@
         <item>once a year</item>
     </string-array>
     <string name="settings_version" translatable="false">APK Toolbox %1$s</string>
-    <string name="source_link" translatable="false">github.com/bl3xand/APK-Toolbox</string>
-    <string name="source_url" translatable="false">https://github.com/bl3xand/APK-Toolbox</string>
+    <string name="source_link" translatable="false">github.com/jorabase/APK-Toolbox</string>
+    <string name="source_url" translatable="false">https://github.com/jorabase/APK-Toolbox</string>
 
     <string name="channel_updates">Clone updates</string>
     <string name="settings_play_protect_button">Play Protect settings</string>

@@ -17,4 +17,5 @@
     <locale android:name="vi" />
     <locale android:name="id" />
     <locale android:name="uk" />
+    <locale android:name="bn" />
 </locale-config>

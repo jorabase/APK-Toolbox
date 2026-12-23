@@ -4,15 +4,18 @@
 
 Track, clone, install and merge Android apps — right on the phone, no root.
 
+> **Our fork:** This repository (`jorabase/APK-Toolbox`) is Fahim's fork of [bl3xand/APK-Toolbox](https://github.com/bl3xand/APK-Toolbox), maintained separately under the same GPL-3.0 license. The original author and upstream project deserve the credit for the app; issues and releases for this fork belong in this repository.
+
+
 <img width="200" alt="Sources" src="docs/screenshots/sources.jpg">
 <img width="200" alt="Cloning" src="docs/screenshots/apps.jpg">
 <img width="200" alt="Clones" src="docs/screenshots/clones.jpg">
 <img width="200" alt="Settings" src="docs/screenshots/settings.jpg">
 
-[![Downloads](https://img.shields.io/github/downloads/bl3xand/APK-Toolbox/total?style=for-the-badge)](https://github.com/bl3xand/APK-Toolbox/releases)
-[![Stars](https://img.shields.io/github/stars/bl3xand/APK-Toolbox?style=for-the-badge)](https://github.com/bl3xand/APK-Toolbox/stargazers)
-[![Latest Stable](https://img.shields.io/github/v/release/bl3xand/APK-Toolbox?style=for-the-badge&label=Latest%20Stable)](https://github.com/bl3xand/APK-Toolbox/releases/latest)
-[![Issues](https://img.shields.io/github/issues/bl3xand/APK-Toolbox?style=for-the-badge)](https://github.com/bl3xand/APK-Toolbox/issues)
+[![Downloads](https://img.shields.io/github/downloads/jorabase/APK-Toolbox/total?style=for-the-badge)](https://github.com/jorabase/APK-Toolbox/releases)
+[![Stars](https://img.shields.io/github/stars/jorabase/APK-Toolbox?style=for-the-badge)](https://github.com/jorabase/APK-Toolbox/stargazers)
+[![Latest Stable](https://img.shields.io/github/v/release/jorabase/APK-Toolbox?style=for-the-badge&label=Latest%20Stable)](https://github.com/jorabase/APK-Toolbox/releases/latest)
+[![Issues](https://img.shields.io/github/issues/jorabase/APK-Toolbox?style=for-the-badge)](https://github.com/jorabase/APK-Toolbox/issues)
 [![4PDA](https://img.shields.io/badge/4PDA-Forum-blue?style=for-the-badge)](https://4pda.to/forum/index.php?showtopic=1127565)
 
 </div>
@@ -38,13 +41,13 @@ Two things it does that are hard to find elsewhere:
 
 ## Download
 
-Get the latest build from [Releases](https://github.com/bl3xand/APK-Toolbox/releases). `APK-Toolbox-<version>-universal.apk` installs on anything; the others are smaller, one for each kind of processor (`arm64-v8a` for nearly every phone of the last years).
+Get the latest build from [Releases](https://github.com/jorabase/APK-Toolbox/releases). `APK-Toolbox-<version>-universal.apk` installs on anything; the others are smaller, one for each kind of processor (`arm64-v8a` for nearly every phone of the last years).
 
-> **The only official APK Toolbox pages**
+> **This fork:** **[jorabase/APK-Toolbox](https://github.com/jorabase/APK-Toolbox)**
 >
-> **[GitHub](https://github.com/bl3xand/APK-Toolbox)** · **[4PDA](https://4pda.to/forum/index.php?showtopic=1127565)**
+> **Upstream:** **[bl3xand/APK-Toolbox](https://github.com/bl3xand/APK-Toolbox)** · **[4PDA](https://4pda.to/forum/index.php?showtopic=1127565)**
 >
-> **Questions?** Open a **[GitHub issue](https://github.com/bl3xand/APK-Toolbox/issues)** or post on **[4PDA](https://4pda.to/forum/index.php?showtopic=1127565)**.
+> **Questions about this fork?** Open a **[GitHub issue](https://github.com/jorabase/APK-Toolbox/issues)**.
 
 ## Screenshots
 
@@ -79,7 +82,7 @@ Get the latest build from [Releases](https://github.com/bl3xand/APK-Toolbox/rele
 - Any processor: the universal APK installs everywhere, and there is a smaller one for each kind.
 - No root needed.
 - [Shizuku](https://shizuku.rikka.app/) is optional — it lets apps and clones update without any prompts.
-- The interface speaks English, Русский, 中文, 日本語, العربية, Deutsch, Français, Español, Português (Brasil), Türkçe, 한국어, Italiano, Polski, Tiếng Việt, Bahasa Indonesia, Українська — pick yours in settings.
+- The interface speaks English, বাংলা, Русский, 中文, 日本語, العربية, Deutsch, Français, Español, Português (Brasil), Türkçe, 한국어, Italiano, Polski, Tiếng Việt, Bahasa Indonesia, Українська — pick yours in settings.
 
 ## Getting started
 
@@ -212,7 +215,7 @@ In settings you can **Create** a key of your own or **Import** one from a PKCS#1
 
 ### Verification info
 
-Every release APK is signed with the author's key. Verify it before installing — for example with `apksigner verify --print-certs app.apk` — against:
+Upstream release APKs are signed with the upstream author's key. Releases from this fork must be verified against this fork's own signing certificate once its release key is configured; do not assume the upstream certificate below applies to fork builds. Verify it before installing — for example with `apksigner verify --print-certs app.apk` — against:
 
 * Package name: `io.github.bl3xand.apkcloner`
 * SHA-256 hash of signing certificate:
@@ -244,36 +247,16 @@ This makes one APK for each kind of processor and a universal one that has them 
 
 Telegram channels need the app's own API id and hash from [my.telegram.org](https://my.telegram.org). Copy `telegram.properties.example` to `telegram.properties` and fill them in; the file stays out of git. Without it the app builds and the Telegram source says it is not available.
 
-## Download History
+### GitHub Actions
 
-[![APK Toolbox Download History](https://release-monitor.com/chart/bl3xand/APK-Toolbox.svg)](https://release-monitor.com/#/bl3xand/APK-Toolbox)
+Every push to `main`, pull request and manual run executes unit tests and builds debug and release APKs as workflow artifacts. A `v*` tag publishes a GitHub release only when signed release APKs were built.
 
-## Star History
+Repository secrets used by the workflow, when present:
 
-<a href="https://www.star-history.com/?repos=bl3xand%2FAPK-Toolbox&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=bl3xand/APK-Toolbox&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=bl3xand/APK-Toolbox&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=bl3xand/APK-Toolbox&type=date&legend=top-left" />
- </picture>
-</a>
+- `ANDROID_KEYSTORE_BASE64` — base64-encoded release keystore
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+- `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` — enables the Telegram source in CI builds
 
-## Credits
-
-APK Toolbox stands on other people's work. It is not an attempt to replace any of these apps, and it is made with respect for the effort that went into them — the author simply finds it convenient to have everything in one place. If one of these tools does all you need, use it and support its author.
-
-⭐ [Obtainium](https://github.com/ImranR98/Obtainium) by ImranR98 — the Sources tab is a port of it: the sources, the update checks, the storage format and most of the texts
-
-⭐ [AntiSplit-M](https://github.com/AbdurazaaqMohammed/AntiSplit-M) by AbdurazaaqMohammed — the split merging feature follows its functionality
-
-- [APKEditor](https://github.com/REAndroid/APKEditor) and [ARSCLib](https://github.com/REAndroid/ARSCLib) by REAndroid — the merge itself
-- [SAI](https://github.com/Aefyr/SAI) by Aefyr — the model for installing split APKs and the `.apks` export format
-- [Shizuku](https://github.com/RikkaApps/Shizuku) by RikkaApps — installing without prompts
-- [TDLib](https://github.com/tdlib/td), in the Android build by [tdlibx](https://github.com/tdlibx/td) — reading and downloading the files of Telegram channels
-- [ZXing](https://github.com/zxing/zxing) — the QR code of a Telegram sign-in
-- [apksig](https://android.googlesource.com/platform/tools/apksig/) from the Android Open Source Project — signing APKs
-- [jsoup](https://jsoup.org/), [jBCrypt](https://www.mindrot.org/projects/jBCrypt/), [Apache Commons Compress](https://commons.apache.org/proper/commons-compress/) and [XZ for Java](https://tukaani.org/xz/java.html) — reading what the sources publish
-
-## License
-
-Licensed under [GPL-3.0](LICENSE). The Sources tab derives from [Obtainium](https://github.com/ImranR98/Obtainium), which is published under the same licence.
+Without signing secrets, debug APKs are installable for testing and release APKs are left unsigned; the workflow refuses to publish unsigned APKs as a release. Never commit a keystore, `keystore.properties`, or `telegram.properties`.

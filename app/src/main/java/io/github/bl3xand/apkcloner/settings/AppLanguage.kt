@@ -25,7 +25,8 @@ enum class AppLanguage(val tag: String, val ownName: String) {
     POLISH("pl", "Polski"),
     VIETNAMESE("vi", "Tiếng Việt"),
     INDONESIAN("id", "Bahasa Indonesia"),
-    UKRAINIAN("uk", "Українська");
+    UKRAINIAN("uk", "Українська"),
+    BENGALI("bn", "বাংলা");
 
     /** Makes this the app's language; the screens on show are built again in it. */
     fun apply() {

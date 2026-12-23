@@ -45,7 +45,20 @@ class ApkCloner(private val context: Context) {
                 doneSteps++
                 onProgress((doneSteps * 100L / totalSteps).toInt().coerceIn(0, 100))
             }
-            return request.apks.mapIndexed { index, apk ->
+            // Permissions declared anywhere in the bundle: a split referencing a permission
+            // the base declares (or the other way round) must rename it too.
+            val declaredUnion = request.apks.flatMap { apk ->
+                runCatching {
+                    ZipFile(apk).use { zip ->
+                        val entry = zip.getEntry("AndroidManifest.xml") ?: return@use emptySet()
+                        ManifestPatcher(request.newPackage, null)
+                            .also { it.patch(zip.getInputStream(entry).use { input -> input.readBytes() }) }
+                            .declaredPermissions
+                    }
+                }.getOrDefault(emptySet())
+            }.toSet()
+            val patchers = ArrayList<ManifestPatcher>()
+            val outputs = request.apks.mapIndexed { index, apk ->
                 val name = if (index == 0) "base.apk" else apk.name
                 val output = File(outputDir, name)
 
@@ -68,6 +81,7 @@ class ApkCloner(private val context: Context) {
                 val patcher = ManifestPatcher(
                     request.newPackage, request.newLabel.takeIf { index == 0 }, request.removedPermissions,
                     isSplitApk = index > 0,
+                    knownDeclaredPermissions = declaredUnion,
                     // Under mimicry the app asks for the ORIGINAL's package everywhere; the
                     // queries entry keeps Android 11+ visibility from hiding it. Only the base
                     // APK carries the manifest; the original's name is the one the patcher
@@ -134,8 +148,26 @@ class ApkCloner(private val context: Context) {
                 if (index == 0 && request.badgeIconOf != null) step()
                 sign(unsigned, output, request.key ?: keys.active)
                 step()
+                patchers += patcher
                 output
             }
+            // A clone whose provider authority still equals the original's, or that declares
+            // the same authority twice across its splits, cannot install; say so here with the
+            // authority named instead of letting the system installer fail obscurely.
+            val renamed = patchers.flatMap { it.providerAuthorities.values }
+            val duplicates = renamed.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+            require(duplicates.isEmpty()) {
+                "Clone declares the same provider authority more than once: ${duplicates.joinToString()}"
+            }
+            val collisions = patchers.flatMap { patcher ->
+                patcher.providerAuthorities.entries
+                    .filter { (original, renamedTo) -> renamedTo == original && request.newPackage != patcher.oldPackage }
+                    .map { it.key }
+            }
+            require(collisions.isEmpty()) {
+                "Clone provider authority would collide with the original: ${collisions.joinToString()}"
+            }
+            return outputs
         } finally {
             unsigned.delete()
         }

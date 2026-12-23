@@ -39,11 +39,25 @@ class ManifestPatcher(
      * from the clone, crashing libraries that bootstrap from its metadata.
      */
     private val addOriginalToQueries: Boolean = false,
+    /**
+     * Permissions declared by the OTHER APKs of the same bundle. A permission declared in the
+     * base but referenced from a split (or the other way round) must be renamed in both, or the
+     * split keeps pointing at the original's signature-level permission.
+     */
+    private val knownDeclaredPermissions: Set<String> = emptySet(),
 ) {
     /** When [keepPackage], resources.arsc keeps the original package name as well. */
     val keepResourceTable: Boolean get() = keepPackage
 
     var oldPackage: String = ""
+        private set
+
+    /** Permissions this manifest itself declares; filled by [patch]. */
+    var declaredPermissions: Set<String> = emptySet()
+        private set
+
+    /** Provider authorities of this manifest, original -> renamed; filled by [patch]. */
+    var providerAuthorities: Map<String, String> = emptyMap()
         private set
 
     private lateinit var buf: ByteBuffer
@@ -60,6 +74,10 @@ class ManifestPatcher(
         strings = readPool(POOL_START)
 
         val elements = ArrayList<Int>()
+        // Start elements inside <queries>: they name OTHER apps' packages/providers and must
+        // not be renamed as if they were this app's own components.
+        val queriesElements = HashSet<Int>()
+        val tagStack = ArrayList<String>()
         // Byte ranges of the chunks that are left out of the result.
         val dropped = ArrayList<IntRange>()
         var dropNextEnd = false
@@ -92,23 +110,37 @@ class ManifestPatcher(
                     val header = ushort(pos + 2)
                     resIds = IntArray((size - header) / 4) { buf.getInt(pos + header + 4 * it) }
                 }
-                RES_XML_START_ELEMENT -> elements += pos
+                RES_XML_START_ELEMENT -> {
+                    elements += pos
+                    if ("queries" in tagStack) queriesElements += pos
+                    tagStack += tagOf(pos)
+                }
+                RES_XML_END_ELEMENT -> if (tagStack.isNotEmpty()) tagStack.removeAt(tagStack.lastIndex)
             }
             pos += size
         }
 
-        // First pass: the old package name and the permissions this app declares itself. Both
-        // must be known before any reference to them can be rewritten.
-        val declared = HashSet<String>()
+        // First pass: the old package name, the permissions this app declares itself, and its
+        // provider authorities. All must be known before any reference to them can be rewritten.
+        val ownDeclared = HashSet<String>()
+        val originalAuthorities = LinkedHashSet<String>()
         for (element in elements) {
             val tag = tagOf(element)
             forEachAttr(element) { attr ->
                 val name = attrName(attr)
                 if (tag == "manifest" && name == "package") oldPackage = stringValue(attr).orEmpty()
-                if (tag in PERMISSION_DECLARATIONS && name == "name") stringValue(attr)?.let(declared::add)
+                if (tag in PERMISSION_DECLARATIONS && name == "name") stringValue(attr)?.let(ownDeclared::add)
+                if (tag == "provider" && name == "authorities" && element !in queriesElements) {
+                    stringValue(attr)?.split(';')?.map { it.trim() }?.filter { it.isNotEmpty() }
+                        ?.let(originalAuthorities::addAll)
+                }
             }
         }
         require(oldPackage.isNotEmpty()) { "Manifest has no package attribute" }
+        declaredPermissions = ownDeclared
+        val declared = ownDeclared + knownDeclaredPermissions
+        val authorityMap = originalAuthorities.associateWith { if (keepPackage) it else rename(it) }
+        providerAuthorities = authorityMap
 
         var applicationLabel = -1
         var componentLabel = -1
@@ -123,6 +155,13 @@ class ManifestPatcher(
                 when {
                     name == "label" && tag == "application" -> applicationLabel = attr
                     name == "label" && (tag == "activity" || tag == "activity-alias") -> componentLabel = attr
+                    // A provider authority that is not a plain string (a resource reference)
+                    // cannot be renamed here; shipping it unchanged would collide with the
+                    // original at install time, so fail loudly and name the problem instead.
+                    tag == "provider" && name == "authorities" && element !in queriesElements && value == null ->
+                        require(keepPackage) {
+                            "Provider authorities are not a plain string and cannot be renamed for the clone"
+                        }
                     value == null -> Unit
                     // When keepPackage the manifest keeps its ORIGINAL package name, so every
                     // component/process/authority in it resolves under the original package and the
@@ -137,8 +176,23 @@ class ManifestPatcher(
                     tag == "manifest" && name == "sharedUserId" -> if (!keepPackage) setString(attr, rename(value))
                     tag == "category" && name == "name" && value in LAUNCHER_CATEGORIES ->
                         if (componentLabel >= 0) launcherLabels += componentLabel
-                    tag == "provider" && name == "authorities" ->
-                        if (!keepPackage) setString(attr, value.split(';').joinToString(";") { rename(it.trim()) })
+                    // Only this app's own providers are renamed; a <queries> provider names
+                    // another app's provider and stays as it is.
+                    tag == "provider" && name == "authorities" && element !in queriesElements ->
+                        if (!keepPackage) setString(
+                            attr,
+                            value.split(';').joinToString(";") { authorityMap[it.trim()] ?: rename(it.trim()) },
+                        )
+                    // Absolute process/taskAffinity names are global: left unchanged, the clone
+                    // shares the original's process identity and apps that branch on their
+                    // process name misbehave. Relative ":push" names resolve under the clone
+                    // package by themselves; an empty taskAffinity means "no affinity".
+                    name in PROCESS_ATTRS && value.isNotEmpty() && !value.startsWith(":") ->
+                        if (!keepPackage) setString(attr, rename(value))
+                    // A meta-data value that is exactly one of this app's provider authorities
+                    // (FileProvider/document-provider style references) follows the rename.
+                    tag == "meta-data" && name == "value" && value in authorityMap ->
+                        setString(attr, authorityMap.getValue(value))
                     // Class names are resolved against the manifest package. Relative names are
                     // pinned to the ORIGINAL package; fully-qualified names keep the ORIGINAL
                     // package. Either way the component keeps pointing at the class where it lives
@@ -367,7 +421,10 @@ class ManifestPatcher(
             0x01010007 to "readPermission",
             0x01010008 to "writePermission",
             0x0101000b to "sharedUserId",
+            0x01010011 to "process",
+            0x01010012 to "taskAffinity",
             0x01010018 to "authorities",
+            0x01010024 to "value",
             0x01010202 to "targetActivity",
         )
         val COMPONENTS = setOf("activity", "activity-alias", "service", "receiver", "provider")
@@ -378,6 +435,7 @@ class ManifestPatcher(
         val PERMISSION_DECLARATIONS = setOf("permission", "permission-group", "permission-tree")
         val PERMISSION_USES = setOf("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m")
         val PERMISSION_ATTRS = setOf("permission", "readPermission", "writePermission", "permissionGroup")
+        val PROCESS_ATTRS = setOf("process", "taskAffinity")
         val LAUNCHER_CATEGORIES = setOf(
             "android.intent.category.LAUNCHER",
             "android.intent.category.LEANBACK_LAUNCHER",

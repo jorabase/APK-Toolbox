@@ -96,8 +96,23 @@ object ApkRebuilder {
                         out.write(patched)
                     } else if (entry.method == ZipEntry.STORED) {
                         // resources.arsc and uncompressed native libraries are mmap-ed straight
-                        // out of the APK, so they must stay stored and aligned.
-                        copy.storedAt(counter.count, entry.size, entry.crc)
+                        // out of the APK, so they must stay stored and aligned. Size and CRC are
+                        // measured from the actual bytes, never trusted from the source central
+                        // directory: some installed/repacked APKs carry a wrong CRC there (Android
+                        // installs them anyway), and ZipOutputStream would then refuse the entry
+                        // with "invalid entry crc-32" and fail the whole clone.
+                        val checksum = CRC32()
+                        var size = 0L
+                        zip.getInputStream(entry).use { input ->
+                            val buffer = ByteArray(1 shl 16)
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read < 0) break
+                                checksum.update(buffer, 0, read)
+                                size += read
+                            }
+                        }
+                        copy.storedAt(counter.count, size, checksum.value)
                         out.putNextEntry(copy)
                         zip.getInputStream(entry).use { it.copyTo(out, 1 shl 16) }
                     } else {
