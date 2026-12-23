@@ -1,6 +1,10 @@
 package io.github.bl3xand.apkcloner.ui.clone
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -34,6 +38,35 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
     /** A clone that a source keeps current is updated and changed through the tracked apps. */
     private val sources: SourcesViewModel by activityViewModels()
 
+    /** The clone this sheet is for, once rendered; the picker rebuilds it with the picture. */
+    private var currentClone: CloneInfo? = null
+
+    private val pickIcon = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val clone = currentClone ?: return@registerForActivityResult
+        if (uri != null) {
+            val bitmap = runCatching {
+                requireContext().contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            }.getOrNull()
+            if (bitmap != null) {
+                io.github.bl3xand.apkcloner.data.CustomIcons.save(requireContext(), clone.app.packageName, downscale(bitmap))
+                rebuild(clone)
+            }
+        }
+    }
+
+    private fun downscale(bitmap: Bitmap): Bitmap {
+        val side = maxOf(bitmap.width, bitmap.height)
+        if (side <= 1024) return bitmap
+        val scale = 1024f / side
+        return Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true)
+    }
+
+    /** Builds the clone again so a changed icon takes effect, data kept. */
+    private fun rebuild(clone: CloneInfo) {
+        val tracked = clone.tracked
+        if (tracked != null) sources.obtain(listOf(tracked.app.id)) else viewModel.updateClone(clone)
+    }
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = SheetCloneDetailBinding.inflate(inflater, container, false)
         return binding.root
@@ -60,6 +93,7 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
     }
 
     private fun render(clone: CloneInfo, updating: String?, uninstalling: String?, working: Boolean) {
+        currentClone = clone
         val busy = updating == clone.app.packageName || uninstalling == clone.app.packageName || working
         val missing = getString(R.string.detail_not_installed)
         val context = requireContext()
@@ -127,6 +161,19 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
         // A clone lives on what it is rebuilt from. One that has only an installed original - an
         // app from Google Play, say - can be handed to a source that carries the same app, and
         // then goes on being updated when the original is gone.
+        val customIcon = io.github.bl3xand.apkcloner.data.CustomIcons.load(context, clone.app.packageName)
+        binding.buttonCustomIcon.setText(
+            if (customIcon == null) R.string.clone_custom_icon else R.string.clone_custom_icon_chosen
+        )
+        if (customIcon != null) binding.buttonCustomIcon.icon = BitmapDrawable(resources, customIcon)
+        else binding.buttonCustomIcon.setIconResource(R.drawable.ic_label)
+        binding.buttonCustomIcon.isEnabled = clone.canRebuild && !busy
+        binding.buttonCustomIcon.setOnClickListener { pickIcon.launch("image/*") }
+        binding.buttonCustomIcon.setOnLongClickListener {
+            io.github.bl3xand.apkcloner.data.CustomIcons.delete(context, clone.app.packageName)
+            rebuild(clone)
+            true
+        }
         binding.buttonShowTracked.isVisible = tracked != null
         binding.buttonShowTracked.setOnClickListener {
             val id = tracked?.app?.id ?: return@setOnClickListener

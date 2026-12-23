@@ -194,6 +194,16 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
+        <!-- The user's own picture as this clone's icon; picking one rebuilds the clone. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonCustomIcon"
+            style="@style/Widget.ApkCloner.Button.Action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/clone_custom_icon"
+            app:icon="@drawable/ic_label" />
+
         <!-- For a clone that a source keeps current: its page among the tracked apps. -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/buttonShowTracked"

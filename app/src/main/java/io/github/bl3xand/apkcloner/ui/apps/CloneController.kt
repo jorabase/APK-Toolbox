@@ -104,6 +104,18 @@ class CloneController(
                     AppLog.info("Cloning ${source.packageName} ${source.versionName.orEmpty()} as $newPackage (${source.apkPaths.size} files)")
                     if (removedPermissions.isNotEmpty()) AppLog.info("Clone is made without: ${removedPermissions.joinToString()}")
                     if (patches.isNotEmpty()) AppLog.info("Clone is made with patches: ${patches.joinToString()}")
+                    customIcon?.let { picture ->
+                        val filesDir = tempDir.parentFile?.parentFile?.let { File(it, "files") }
+                        if (filesDir != null) {
+                            val dir = File(filesDir, "custom-icons").apply { mkdirs() }
+                            val safe = newPackage.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                            runCatching {
+                                File(dir, "$safe.png").outputStream().use { out ->
+                                    picture.compress(Bitmap.CompressFormat.PNG, 100, out)
+                                }
+                            }
+                        }
+                    }
                     val request = source.cloneRequest(newPackage, newLabel, badgeIcon, customIcon = customIcon, removedPermissions = removedPermissions, patches = patches)
                     val startedAt = System.currentTimeMillis()
                     CloneState.Done(cloner.clone(request, sheetOutput) { percent ->

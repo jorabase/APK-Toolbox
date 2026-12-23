@@ -9,6 +9,7 @@ import io.github.bl3xand.apkcloner.clone.CloneRequest
 import io.github.bl3xand.apkcloner.data.ApkSource
 import io.github.bl3xand.apkcloner.data.AppRepository
 import io.github.bl3xand.apkcloner.data.CloneInfo
+import io.github.bl3xand.apkcloner.data.CustomIcons
 import io.github.bl3xand.apkcloner.data.InstalledApps
 import io.github.bl3xand.apkcloner.install.InstallReceiver
 import io.github.bl3xand.apkcloner.install.Installer
@@ -143,7 +144,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun setClonePermissions(clone: CloneInfo, removed: Set<String>) {
         if (removed == clone.removedPermissions) return
-        rebuildClones(listOf(clone), "Changing the permissions (${removed.size} removed) of") { it.permissionsRequest(removed) }
+        rebuildClones(listOf(clone), "Changing the permissions (${removed.size} removed) of") { it.permissionsRequest(removed, CustomIcons.load(getApplication(), it.app.packageName)) }
     }
 
     /**
@@ -152,7 +153,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun setClonePatches(clone: CloneInfo, patches: Set<String>) {
         if (patches == clone.patches) return
-        rebuildClones(listOf(clone), "Changing the patches (${patches.size} on) of") { it.patchesRequest(patches) }
+        rebuildClones(listOf(clone), "Changing the patches (${patches.size} on) of") { it.patchesRequest(patches, CustomIcons.load(getApplication(), it.app.packageName)) }
     }
 
     /** Files a clone under [categories]; a clone that a source keeps current is filed there instead. */
@@ -231,7 +232,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun updateClones(clones: List<CloneInfo>) = rebuildClones(clones, "Updating", CloneInfo::updateRequest)
+    private fun updateClones(clones: List<CloneInfo>) = rebuildClones(clones, "Updating") { it.updateRequest(CustomIcons.load(getApplication(), it.app.packageName)) }
 
     /** The last progress a rebuild reported, so the bar can resume where it was. */
     var rebuildPercent: Int? = null

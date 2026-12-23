@@ -73,7 +73,7 @@ class AutoUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWo
             InstallCoordinator.backgroundBatch {
                 for (clone in clones) {
                     if (!clone.wantsUpdate) continue
-                    val request = clone.updateRequest() ?: continue
+                    val request = clone.updateRequest(io.github.bl3xand.apkcloner.data.CustomIcons.load(context, clone.app.packageName)) ?: continue
                     if (!mayInstall) {
                         available += clone.app.label
                         continue

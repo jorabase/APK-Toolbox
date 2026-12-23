@@ -2,6 +2,10 @@ package io.github.bl3xand.apkcloner.sources.ui
 
 import io.github.bl3xand.apkcloner.compat.versionCodeLong
 import android.content.DialogInterface
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.drawable.BitmapDrawable
+import androidx.activity.result.contract.ActivityResultContracts
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -69,6 +73,33 @@ class AppDetailSheet : BottomSheetDialogFragment() {
     private lateinit var dialogs: SourcesDialogs
     private val appId: String get() = requireArguments().getString(ARG_ID)!!
     private val menus by lazy { AppMenus(requireContext(), viewModel) }
+    private val pickIcon = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            val bitmap = runCatching {
+                requireContext().contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            }.getOrNull()
+            val target = viewModel.repo.entry(appId)?.app?.cloneTarget
+            if (bitmap != null && target != null) {
+                io.github.bl3xand.apkcloner.data.CustomIcons.save(requireContext(), target, downscale(bitmap))
+                _binding?.cloneOptions?.let { renderCustomIcon(it.buttonCustomIcon, target) }
+            }
+        }
+    }
+
+    private fun downscale(bitmap: Bitmap): Bitmap {
+        val side = maxOf(bitmap.width, bitmap.height)
+        if (side <= 1024) return bitmap
+        val scale = 1024f / side
+        return Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true)
+    }
+
+    private fun renderCustomIcon(button: com.google.android.material.button.MaterialButton, target: String?) {
+        val icon = target?.let { io.github.bl3xand.apkcloner.data.CustomIcons.load(requireContext(), it) }
+        button.setText(if (icon == null) R.string.clone_custom_icon else R.string.clone_custom_icon_chosen)
+        if (icon != null) button.icon = BitmapDrawable(resources, icon)
+        else button.setIconResource(R.drawable.ic_label)
+    }
+
     private var probedSize: Long? = null
     private var probedKey: String? = null
     private var lastRendered: RenderKey? = null
@@ -282,7 +313,14 @@ class AppDetailSheet : BottomSheetDialogFragment() {
             // The app's own name unless another one was given.
             show(options.editName, app.settings.getString(SettingKeys.CLONE_NAME).ifEmpty { entry.name })
             options.editPackage.doAfterTextChanged { options.layoutPackage.error = null }
-            options.buttonCustomIcon.visibility = android.view.View.GONE
+            options.buttonCustomIcon.isEnabled = !busy
+            renderCustomIcon(options.buttonCustomIcon, app.cloneTarget)
+            options.buttonCustomIcon.setOnClickListener { pickIcon.launch("image/*") }
+            options.buttonCustomIcon.setOnLongClickListener {
+                app.cloneTarget?.let { io.github.bl3xand.apkcloner.data.CustomIcons.delete(context, it) }
+                renderCustomIcon(options.buttonCustomIcon, app.cloneTarget)
+                true
+            }
             options.switchBadge.setOnCheckedChangeListener(null)
             options.switchBadge.isChecked = app.settings.getBool(SettingKeys.CLONE_BADGE)
             options.switchBadge.setOnCheckedChangeListener { _, _ -> saveCloneOptions(install = false) }

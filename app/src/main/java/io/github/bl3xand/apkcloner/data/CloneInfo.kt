@@ -57,21 +57,21 @@ class CloneInfo(
      * Re-cloning the original under this clone's package name. Both builds are signed with the
      * same key, so installing the result is an ordinary in-place update that keeps the data.
      */
-    fun updateRequest(): CloneRequest? = original?.takeIf { tracked == null }?.cloneRequest(app.packageName, app.label, badged, key, removedPermissions, patches)
+    fun updateRequest(customIcon: android.graphics.Bitmap? = null): CloneRequest? = original?.takeIf { tracked == null }?.cloneRequest(app.packageName, app.label, badged, key, removedPermissions, patches, customIcon)
 
     /**
      * Re-cloning the original under this clone's package name without [removed] instead of what it
      * was made without. Both builds are signed with the same key, so installing the result is an
      * ordinary in-place update that keeps the data.
      */
-    fun permissionsRequest(removed: Set<String>): CloneRequest? =
-        original?.takeIf { tracked == null }?.cloneRequest(app.packageName, app.label, badged, key, removed, patches)
+    fun permissionsRequest(removed: Set<String>, customIcon: android.graphics.Bitmap? = null): CloneRequest? =
+        original?.takeIf { tracked == null }?.cloneRequest(app.packageName, app.label, badged, key, removed, patches, customIcon)
 
     /**
      * Re-cloning the original under this clone's package name with [withPatches] instead of what
      * it was built with. Both builds are signed with the same key, so installing the result is an
      * ordinary in-place update that keeps the data.
      */
-    fun patchesRequest(withPatches: Set<String>): CloneRequest? =
-        original?.takeIf { tracked == null }?.cloneRequest(app.packageName, app.label, badged, key, removedPermissions, withPatches)
+    fun patchesRequest(withPatches: Set<String>, customIcon: android.graphics.Bitmap? = null): CloneRequest? =
+        original?.takeIf { tracked == null }?.cloneRequest(app.packageName, app.label, badged, key, removedPermissions, withPatches, customIcon)
 }
