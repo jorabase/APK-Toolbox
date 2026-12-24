@@ -99,6 +99,15 @@
             android:visibility="gone"
             app:icon="@drawable/ic_copy" />
 
+        <TextView
+            android:id="@+id/textTrackedClones"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:visibility="gone" />
+
         <!-- One more clone of the same app, next to the one there is. -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/buttonMakeAnotherClone"

@@ -55,14 +55,33 @@ data class TrackedApp(
      * The package of the clone this app is set up to be installed as - rebuilt under another
      * name, without the permissions the user took away - whether or not that has happened yet.
      */
-    val cloneTarget: String? get() = settings.getStringOrNull(SettingKeys.CLONE_PACKAGE)?.takeIf { it.isNotBlank() }
+    val cloneTarget: String? get() = cloneTargets.firstOrNull()
+
+    /**
+     * Every clone this app is set up to be installed as. Old data has only CLONE_PACKAGE;
+     * that reads as a one-element list, so migration is automatic and old backups restore.
+     */
+    val cloneTargets: List<String>
+        get() = (listOfNotNull(settings.getStringOrNull(SettingKeys.CLONE_PACKAGE)?.takeIf { it.isNotBlank() }) +
+            listSetting(SettingKeys.CLONE_PACKAGES)).distinct()
+
+    /** Every clone package actually installed as this app, once clone mode is active. */
+    val clonePackages: List<String>
+        get() = if (settings.getBool(SettingKeys.CLONE_ACTIVE)) cloneTargets else emptyList()
+
+    /** The same app tracking exactly [targets] as its clones (first one in the legacy key). */
+    fun withCloneTargets(targets: List<String>): TrackedApp {
+        val clean = targets.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        return withSetting(SettingKeys.CLONE_PACKAGE, clean.firstOrNull() ?: "")
+            .withSetting(SettingKeys.CLONE_PACKAGES, clean.joinToString(","))
+    }
 
     /**
      * The package this app is installed under as a clone, once it is: null while the clone is
      * only set up. Until the clone is on the device nothing about the app changes - what is
      * installed as the app itself stays what is shown, checked and updated.
      */
-    val clonePackage: String? get() = cloneTarget?.takeIf { settings.getBool(SettingKeys.CLONE_ACTIVE) }
+    val clonePackage: String? get() = clonePackages.firstOrNull()
 
     /** The package to look for on the device: the clone's when the app is installed as one. */
     val devicePackage: String get() = clonePackage ?: id

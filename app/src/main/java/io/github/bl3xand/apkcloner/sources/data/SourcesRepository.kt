@@ -93,7 +93,7 @@ class SourcesRepository private constructor(private val context: Context) {
     fun installedAsClones(): Map<String, AppEntry> {
         // Asked from outside the tab too, where nothing may have been read yet.
         if (!loadedOnce) runCatching { loadApps() }
-        return all().mapNotNull { entry -> entry.app.clonePackage?.let { it to entry } }.toMap()
+        return all().flatMap { entry -> entry.app.clonePackages.map { it to entry } }.toMap()
     }
 
     private fun publish() {
@@ -153,12 +153,14 @@ class SourcesRepository private constructor(private val context: Context) {
      * is not, and the app is again what is installed under its own package, if anything.
      */
     private fun settleClone(app: TrackedApp): TrackedApp {
-        val target = app.cloneTarget ?: return app
-        val info = installedInfo(target)
-        val isClone = info != null && (
-            app.clonePackage != null ||
-                info.applicationInfo?.sourceDir?.let(ApkCloner::readMetadata)?.originalPackage == app.id
-            )
+        if (app.cloneTargets.isEmpty()) return app
+        val isClone = app.cloneTargets.any { target ->
+            val info = installedInfo(target)
+            info != null && (
+                app.clonePackage != null ||
+                    info.applicationInfo?.sourceDir?.let(ApkCloner::readMetadata)?.originalPackage == app.id
+                )
+        }
         return when {
             isClone == (app.clonePackage != null) -> app
             isClone -> app.withSetting(SettingKeys.CLONE_ACTIVE, true)

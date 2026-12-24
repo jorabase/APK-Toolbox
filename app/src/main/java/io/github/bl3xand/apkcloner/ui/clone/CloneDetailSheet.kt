@@ -17,17 +17,21 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import io.github.bl3xand.apkcloner.R
+import io.github.bl3xand.apkcloner.data.CloneBackup
 import io.github.bl3xand.apkcloner.data.CloneInfo
 import io.github.bl3xand.apkcloner.databinding.SheetCloneDetailBinding
 import io.github.bl3xand.apkcloner.sources.model.SettingKeys
 import io.github.bl3xand.apkcloner.sources.ui.SourcesViewModel
+import io.github.bl3xand.apkcloner.ui.Messages
 import io.github.bl3xand.apkcloner.ui.apps.bind
 import io.github.bl3xand.apkcloner.ui.confirm
 import io.github.bl3xand.apkcloner.ui.main.MainActivity
 import io.github.bl3xand.apkcloner.ui.main.MainViewModel
 import io.github.bl3xand.apkcloner.ui.show
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class CloneDetailSheet : BottomSheetDialogFragment() {
 
@@ -76,6 +80,34 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
     ) { uri ->
         val clone = currentClone ?: return@registerForActivityResult
         if (uri != null) viewModel.splits.exportSingleApp(clone.app, uri)
+    }
+
+    // The clone as a small JSON file, saved where the user picks - the same SAF pattern as
+    // the whole-app backup in Settings. It holds how the clone is made, never its data.
+    private val createCloneBackup = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        val clone = currentClone ?: return@registerForActivityResult
+        if (uri == null) return@registerForActivityResult
+        viewLifecycleOwner.lifecycleScope.launch {
+            val error = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = CloneBackup.build(requireContext(), clone)
+                    requireContext().contentResolver.openOutputStream(uri, "wt")!!.use {
+                        it.write(json.toByteArray())
+                    }
+                }.exceptionOrNull()
+            }
+            if (error == null) {
+                io.github.bl3xand.apkcloner.log.AppLog.info("Clone backup created: ${clone.app.packageName}")
+            } else {
+                io.github.bl3xand.apkcloner.log.AppLog.error("Creating clone backup failed", error)
+            }
+            Messages.show(
+                if (error == null) getString(R.string.clone_backup_done)
+                else getString(R.string.clone_backup_failed, error.message ?: error.javaClass.simpleName),
+            )
+        }
     }
 
     private fun downscale(bitmap: Bitmap): Bitmap {
@@ -280,6 +312,14 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
         binding.buttonAnalyze.setOnClickListener {
             io.github.bl3xand.apkcloner.ui.analyze.AnalyzeSheet
                 .showInstalled(parentFragmentManager, clone.app.packageName)
+        }
+
+        // How this clone is made, as one small file to recreate it from later. Available
+        // even with nothing to rebuild from: the file describes the clone, it is not one.
+        binding.buttonCloneBackup.isEnabled = !busy
+        binding.buttonCloneBackup.setOnClickListener {
+            val fileName = clone.app.packageName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            createCloneBackup.launch("$fileName-clone-backup.json")
         }
 
         binding.switchNoUpdates.isVisible = true

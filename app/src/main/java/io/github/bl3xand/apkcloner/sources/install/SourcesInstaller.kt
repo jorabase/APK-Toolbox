@@ -716,7 +716,11 @@ class SourcesInstaller private constructor(private val context: Context) {
         if (apks.isEmpty()) throw NoApkError()
         // As a clone when that is how the app is installed already, or when this install was
         // asked to make the clone that is set up.
-        val target = entry.app.clonePackage ?: entry.app.cloneTarget?.takeIf { cloneRequests.remove(id) }
+        // Every clone of this app is kept up to date from the source, not only the first.
+        val targets = entry.app.clonePackages.ifEmpty {
+            if (cloneRequests.remove(id)) entry.app.cloneTargets else emptyList()
+        }
+        val target = targets.firstOrNull()
         val apkHashes = apkCertHashes(apks)
         try {
             verifySignatures(entry, apkHashes, prompts, asClone = target != null)
@@ -742,12 +746,36 @@ class SourcesInstaller private constructor(private val context: Context) {
             if (!background && entry.installedInfo == null) shareWithVerifier(apks.first())
             val pretendPlay = settings.shizukuPretendToBeGooglePlay ||
                 entry.app.settings.getBool(SettingKeys.PRETEND_GOOGLE_PLAY)
-            // Installed as a clone, the downloaded APK never reaches the device itself.
-            val files = if (target != null) cloneOf(entry, apks, target) else apks
-            val installed = installFiles(
-                id, target ?: id, files, background, pretendPlay, chosen = chosen,
-                allowDowngrade = allowDowngrade, installedVersionOverride = installedVersionOverride,
-            )
+            // Installed as clones, the downloaded APK never reaches the device itself.
+            // Each clone is built and installed in turn from the same download; one
+            // failing does not stop the others, and the failure is said out loud.
+            var installed = false
+            if (target == null) {
+                installed = installFiles(
+                    id, id, apks, background, pretendPlay, chosen = chosen,
+                    allowDowngrade = allowDowngrade, installedVersionOverride = installedVersionOverride,
+                )
+            } else {
+                var failures = 0
+                for ((index, cloneTarget) in targets.withIndex()) {
+                    val label = if (index == 0) null else repo.installedInfo(cloneTarget)
+                        ?.applicationInfo?.loadLabel(packageManager)?.toString()
+                        ?: ClonePackages.label(entry.name, ClonePackages.numberOf(id, cloneTarget) ?: index + 1)
+                    val ok = runCatching {
+                        installFiles(
+                            id, cloneTarget, cloneOf(entry, apks, cloneTarget, label),
+                            background, pretendPlay, chosen = chosen,
+                            allowDowngrade = allowDowngrade,
+                            installedVersionOverride = installedVersionOverride,
+                        )
+                    }.onFailure {
+                        AppLog.error("Clone $cloneTarget of $id failed: ${it.message}")
+                    }.getOrDefault(false)
+                    if (ok) installed = true else failures++
+                    cloneDir(id).deleteRecursively()
+                }
+                if (failures > 0) AppLog.error("$id: $failures of ${targets.size} clones did not update")
+            }
             if (target != null) {
                 cloneDir(id).deleteRecursively()
                 if (installed) {
@@ -913,9 +941,9 @@ class SourcesInstaller private constructor(private val context: Context) {
      * clone package (`.clone2`, `.clone3`, ...), named and badged with its number, or the
      * [nameOverride], [targetOverride] package and icon [style] the user chose in the
      * form, with the permissions and patches the tracked clone is made with. Built from
-     * the installed original when there is one, else from the latest release. The tracked
-     * app is left exactly as it was - the source keeps only its one clone up to date, and
-     * this new one is updated from the installed original like any untracked clone. False
+     * the installed original when there is one, else from the latest release. On success
+     * the new clone joins the tracked clone list, so the source keeps it up to date too.
+     * False
      * when it did not install, or when a chosen [targetOverride] cannot be used.
      */
     suspend fun makeAnotherClone(
@@ -927,7 +955,7 @@ class SourcesInstaller private constructor(private val context: Context) {
         val entry = repo.entry(id) ?: return@withContext false
         val taken = runCatching {
             packageManager.getInstalledPackages(0).mapTo(HashSet()) { it.packageName }
-        }.getOrDefault(emptySet()) + listOfNotNull(entry.app.clonePackage, entry.app.cloneTarget)
+        }.getOrDefault(emptySet()) + entry.app.cloneTargets.toSet()
         val (nextTarget, nextNumber) = ClonePackages.nextFree(id, taken)
         val target = targetOverride?.trim()?.takeIf { it.isNotEmpty() } ?: nextTarget
         if (target == id || !CloneRequest.PACKAGE_NAME.matches(target) || target in taken) {
@@ -961,15 +989,21 @@ class SourcesInstaller private constructor(private val context: Context) {
             }
             val pretendPlay = settings.shizukuPretendToBeGooglePlay ||
                 entry.app.settings.getBool(SettingKeys.PRETEND_GOOGLE_PLAY)
-            installFiles(id, target, cloneOf(entry, apks, target, name), background = false, pretendPlay = pretendPlay)
-        } finally {
-            // Installing says the tracked app is at its latest version; that is about the
-            // clone the source keeps, not this one, so what was recorded is put back.
-            repo.entry(id)?.let {
-                if (it.app.installedVersion != installedVersionBefore) {
-                    repo.saveApps(listOf(it.app.copy(installedVersion = installedVersionBefore)))
+            val installed = installFiles(id, target, cloneOf(entry, apks, target, name), background = false, pretendPlay = pretendPlay)
+            if (installed) {
+                // The new clone is tracked like the first: the source updates every clone.
+                repo.entry(id)?.let {
+                    repo.saveApps(
+                        listOf(
+                            it.app.withCloneTargets(it.app.cloneTargets + target)
+                                .withSetting(SettingKeys.CLONE_ACTIVE, true)
+                                .copy(installedVersion = installedVersionBefore ?: it.app.installedVersion),
+                        ),
+                    )
                 }
             }
+            installed
+        } finally {
             cloneDir(id).deleteRecursively()
             repo.setDownload(id, null)
         }

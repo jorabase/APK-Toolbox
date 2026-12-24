@@ -41,8 +41,10 @@ import io.github.bl3xand.apkcloner.ui.apps.askClonesFilter
 import io.github.bl3xand.apkcloner.ui.clone.CloneAdapter
 import io.github.bl3xand.apkcloner.ui.clone.CloneDetailSheet
 import io.github.bl3xand.apkcloner.ui.clone.CloneSheet
-import io.github.bl3xand.apkcloner.ui.show
+import io.github.bl3xand.apkcloner.ui.clone.openClonePage
+import io.github.bl3xand.apkcloner.ui.confirm
 import io.github.bl3xand.apkcloner.ui.setSwipeColors
+import io.github.bl3xand.apkcloner.ui.show
 import io.github.bl3xand.apkcloner.ui.showSheet
 import io.github.bl3xand.apkcloner.ui.split.SplitMode
 import io.github.bl3xand.apkcloner.ui.split.SplitSheet
@@ -81,6 +83,36 @@ class MainActivity : AppCompatActivity() {
         if (uri != null) viewModel.batchExport(uri, single = true)
     }
 
+    // A clone backup file: read and fully validated first, so a bad file changes nothing,
+    // then what it would recreate is shown before anything is built.
+    private val pickCloneBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            val parsed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val text = contentResolver.openInputStream(uri)!!
+                        .bufferedReader().use { it.readText() }
+                    io.github.bl3xand.apkcloner.data.CloneBackup.parse(text)
+                }
+            }
+            parsed.onFailure { error ->
+                io.github.bl3xand.apkcloner.log.AppLog.warn("Clone backup file rejected: ${error.message}")
+                Messages.show(getString(R.string.clone_restore_invalid, error.message ?: error.javaClass.simpleName))
+            }.onSuccess { backup ->
+                if (confirm(
+                        getString(R.string.clone_restore),
+                        getString(
+                            R.string.clone_restore_message,
+                            backup.label, backup.clonePackage, backup.originalPackage,
+                        ),
+                    )
+                ) {
+                    viewModel.restoreClone(backup)
+                }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // The chosen accent colour, over the dynamic colours of the base theme and before
         // anything is built from it. Sheets and dialogs wrap this activity, so the same
@@ -110,8 +142,11 @@ class MainActivity : AppCompatActivity() {
         val cloneAdapter = CloneAdapter(
             icons,
             onClick = { clone ->
-                if (supportFragmentManager.findFragmentByTag(CloneDetailSheet.TAG) == null) {
-                    CloneDetailSheet.newInstance(clone).show(supportFragmentManager, CloneDetailSheet.TAG)
+                // The PIN, when one is set, gates the clone page inside this app.
+                openClonePage {
+                    if (supportFragmentManager.findFragmentByTag(CloneDetailSheet.TAG) == null) {
+                        CloneDetailSheet.newInstance(clone).show(supportFragmentManager, CloneDetailSheet.TAG)
+                    }
                 }
             },
             // Held down, a clone is filed under categories, as a tracked app is from its menu.
@@ -179,6 +214,9 @@ class MainActivity : AppCompatActivity() {
             sourcesTab.onQuery(it?.toString().orEmpty())
         }
         binding.chipClonesRefresh.setOnClickListener { viewModel.refreshClones() }
+        binding.chipCloneRestore.setOnClickListener {
+            pickCloneBackup.launch(arrayOf("application/json", "*/*"))
+        }
         // Pulling the clones list down refreshes the same way; the chip stays for those who use it.
         binding.swipeClones.setSwipeColors()
         binding.swipeClones.setOnRefreshListener { viewModel.refreshClones() }
@@ -338,8 +376,11 @@ class MainActivity : AppCompatActivity() {
     fun showClone(packageName: String) {
         viewModel.tab = MainTabs.CLONES
         showTab()
-        (supportFragmentManager.findFragmentByTag(CloneDetailSheet.TAG) as? CloneDetailSheet)?.dismiss()
-        CloneDetailSheet.newInstance(packageName).show(supportFragmentManager, CloneDetailSheet.TAG)
+        // The same PIN gate as tapping the clone in the list.
+        openClonePage {
+            (supportFragmentManager.findFragmentByTag(CloneDetailSheet.TAG) as? CloneDetailSheet)?.dismiss()
+            CloneDetailSheet.newInstance(packageName).show(supportFragmentManager, CloneDetailSheet.TAG)
+        }
     }
 
     /** Opens the page of the tracked app [id] in the Sources tab, from wherever it is asked. */
@@ -369,6 +410,7 @@ class MainActivity : AppCompatActivity() {
         // The Clones side has the same Refresh as Sources: check everything, update what is behind.
         binding.chipClonesRefresh.isVisible = tab == MainTabs.CLONES
         binding.chipClonesFilter.isVisible = tab == MainTabs.CLONES
+        binding.chipCloneRestore.isVisible = tab == MainTabs.CLONES
         binding.chipClonesClearFilter.isVisible = tab == MainTabs.CLONES && !viewModel.clonesFilter.isNeutral
         binding.chipClonesRefresh.isEnabled = state.updatingClone == null
         binding.chipBatchSelect.isVisible = tab == MainTabs.APPS || tab == MainTabs.CLONES

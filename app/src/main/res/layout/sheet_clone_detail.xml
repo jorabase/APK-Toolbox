@@ -310,6 +310,25 @@
             android:text="@string/analyze_pick"
             app:icon="@drawable/ic_info" />
 
+        <!-- How this clone is made, as one small file; its data and login are not in it. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonCloneBackup"
+            style="@style/Widget.ApkCloner.Button.Action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/clone_backup"
+            app:icon="@drawable/ic_download" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:paddingHorizontal="4dp"
+            android:text="@string/clone_backup_note"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
         <!-- Keeps the app at the version it has. The switch brings 8dp of its own on each side;
              the bottom margin takes it back, as far as it goes without cutting into the switch. -->
         <com.google.android.material.materialswitch.MaterialSwitch

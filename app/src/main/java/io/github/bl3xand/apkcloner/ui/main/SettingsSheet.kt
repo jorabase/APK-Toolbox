@@ -44,12 +44,14 @@ import io.github.bl3xand.apkcloner.shizuku.ShizukuBridge
 import io.github.bl3xand.apkcloner.shizuku.ShizukuState
 import io.github.bl3xand.apkcloner.sources.data.SourcesRepository
 import io.github.bl3xand.apkcloner.data.AppBackup
+import io.github.bl3xand.apkcloner.data.CloneLock
 import io.github.bl3xand.apkcloner.sources.ui.PickItem
 import io.github.bl3xand.apkcloner.sources.ui.SheetAction
 import io.github.bl3xand.apkcloner.sources.ui.SourcesDialogs
 import io.github.bl3xand.apkcloner.sources.ui.SourcesSettingsSheet
 import io.github.bl3xand.apkcloner.sources.ui.showLogSheet
 import io.github.bl3xand.apkcloner.ui.Messages
+import io.github.bl3xand.apkcloner.ui.clone.askPins
 import io.github.bl3xand.apkcloner.ui.dp
 import io.github.bl3xand.apkcloner.ui.expandFully
 import io.github.bl3xand.apkcloner.ui.showSheet
@@ -296,6 +298,9 @@ class SettingsSheet : BottomSheetDialogFragment() {
         }
         binding.buttonBackupCreate.setOnClickListener { createBackupFile.launch("apk-toolbox-max-backup.json") }
         binding.buttonBackupRestore.setOnClickListener { restoreBackupFile.launch(arrayOf("application/json", "*/*")) }
+        binding.buttonCloneLockSet.setOnClickListener { setClonePin(change = false) }
+        binding.buttonCloneLockChange.setOnClickListener { setClonePin(change = true) }
+        binding.buttonCloneLockRemove.setOnClickListener { removeClonePin() }
         binding.buttonSourcesSettings.setOnClickListener {
             if (parentFragmentManager.findFragmentByTag(SourcesSettingsSheet.TAG) == null) {
                 SourcesSettingsSheet().show(parentFragmentManager, SourcesSettingsSheet.TAG)
@@ -402,6 +407,7 @@ class SettingsSheet : BottomSheetDialogFragment() {
     private fun render() {
         val binding = _binding ?: return
         renderKey()
+        renderCloneLock()
         val intervals = resources.getStringArray(R.array.check_intervals)
         val checking = settings.checkUpdates
         binding.sliderInterval.isEnabled = checking
@@ -444,6 +450,85 @@ class SettingsSheet : BottomSheetDialogFragment() {
                     ok = false, R.string.play_protect_unknown_title, R.string.play_protect_on_description,
                     R.string.settings_play_protect_button, ::openPlayProtect,
                 )
+            }
+        }
+    }
+
+    /** The PIN lock section: set when there is none, change or remove when there is one. */
+    private fun renderCloneLock() {
+        val binding = _binding ?: return
+        val set = CloneLock.isSet(requireContext())
+        binding.textCloneLockStatus.setText(
+            if (set) R.string.clone_lock_status_on else R.string.clone_lock_status_off,
+        )
+        binding.buttonCloneLockSet.isVisible = !set
+        binding.buttonCloneLockChange.isVisible = set
+        binding.buttonCloneLockRemove.isVisible = set
+    }
+
+    /**
+     * Sets the PIN, or changes it after the current one is proved. The new PIN is typed
+     * twice; a mismatch or a PIN that is not 4-8 digits is said and asked again, and
+     * nothing is stored until both entries agree. The PIN itself is never logged.
+     */
+    private fun setClonePin(change: Boolean) {
+        val context = requireContext()
+        val hints = if (change) {
+            listOf(R.string.clone_lock_current, R.string.clone_lock_new, R.string.clone_lock_confirm_pin)
+        } else {
+            listOf(R.string.clone_lock_new, R.string.clone_lock_confirm_pin)
+        }
+        context.askPins(
+            getString(if (change) R.string.clone_lock_change else R.string.clone_lock_set),
+            getString(R.string.clone_lock_note),
+            hints,
+            getString(android.R.string.ok),
+        ) { pins ->
+            val current = if (change) pins[0] else null
+            val new = pins[pins.size - 2]
+            val again = pins[pins.size - 1]
+            when {
+                current != null && !CloneLock.verify(context, current) -> {
+                    Messages.show(getString(R.string.clone_lock_wrong))
+                    false
+                }
+                !CloneLock.isValidPin(new) -> {
+                    Messages.show(getString(R.string.clone_lock_invalid))
+                    false
+                }
+                new != again -> {
+                    Messages.show(getString(R.string.clone_lock_mismatch))
+                    false
+                }
+                else -> {
+                    CloneLock.set(context, new)
+                    AppLog.info("Clone PIN lock ${if (change) "changed" else "set"}")
+                    Messages.show(getString(R.string.clone_lock_saved))
+                    renderCloneLock()
+                    true
+                }
+            }
+        }
+    }
+
+    /** Removes the PIN, after the current one is proved. */
+    private fun removeClonePin() {
+        val context = requireContext()
+        context.askPins(
+            getString(R.string.clone_lock_remove),
+            getString(R.string.clone_lock_note),
+            listOf(R.string.clone_lock_current),
+            getString(android.R.string.ok),
+        ) { pins ->
+            if (!CloneLock.verify(context, pins.first())) {
+                Messages.show(getString(R.string.clone_lock_wrong))
+                false
+            } else {
+                CloneLock.clear(context)
+                AppLog.info("Clone PIN lock removed")
+                Messages.show(getString(R.string.clone_lock_removed))
+                renderCloneLock()
+                true
             }
         }
     }

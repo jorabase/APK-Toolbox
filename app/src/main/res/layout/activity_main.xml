@@ -316,6 +316,18 @@
                             android:visibility="gone"
                             app:chipIcon="@drawable/ic_filter" />
 
+                        <!-- Recreate a clone from its backup file, built from the installed original. -->
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipCloneRestore"
+                            android:textColor="@color/chip_text"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="@string/clone_restore"
+                            android:visibility="gone"
+                            app:chipIcon="@drawable/ic_folder" />
+
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipClonesClearFilter"
                             android:textColor="@color/chip_text"

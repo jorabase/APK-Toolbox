@@ -407,8 +407,8 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
         if (on) {
             val context = getApplication<Application>()
             val clones = runCatching { AppRepository(context, ApkCloner(context)).clonesOf(id) }.getOrDefault(emptyMap())
-            // The first clone is the one a source keeps up to date; later ones stay their
-            // own apps, updated from the installed original.
+            // Every clone already on the device is taken over: the source keeps all
+            // of them up to date, first one first.
             val existing = clones.entries.firstOrNull { it.key == existingClone }
                 ?: clones.entries.minByOrNull { ClonePackages.numberOf(id, it.key) ?: Int.MAX_VALUE }
             // Without a clone to take over this only sets one up: nothing about the app changes
@@ -419,9 +419,9 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
                 context.packageManager.getInstalledPackages(0).mapTo(HashSet()) { it.packageName }
             }.getOrDefault(emptySet())
             val (draftTarget, draftNumber) = ClonePackages.nextFree(id, taken)
-            updated = updated.withSetting(
-                SettingKeys.CLONE_PACKAGE,
-                existing?.key ?: draftTarget,
+            val takenOver = clones.keys.sortedBy { ClonePackages.numberOf(id, it) ?: Int.MAX_VALUE }
+            updated = updated.withCloneTargets(
+                if (existing != null) takenOver else listOf(draftTarget),
             )
             // A second or third clone is told apart by its number unless another mark
             // is picked in the setup.
@@ -442,7 +442,7 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
                     .withSetting(SettingKeys.CLONE_SOURCE_SIGNER, certHashesOf(repo.installedInfo(id)).joinToString(","))
             }
         } else {
-            updated = updated.withSetting(SettingKeys.CLONE_PACKAGE, "")
+            updated = updated.withCloneTargets(emptyList())
         }
         repo.saveApps(listOf(updated))
         AppLog.info("$id: ${updated.clonePackage?.let { "installed as the clone $it" } ?: updated.cloneTarget?.let { "set up to be installed as the clone $it" } ?: "installed as it is"}")
@@ -526,7 +526,7 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
         val app = repo.entry(id)?.app ?: return@saving
         repo.saveApps(
             listOf(
-                app.withSetting(SettingKeys.CLONE_PACKAGE, packageName).withSetting(SettingKeys.CLONE_NAME, name)
+                app.withCloneTargets(listOf(packageName) + app.cloneTargets.drop(1)).withSetting(SettingKeys.CLONE_NAME, name)
                     .withSetting(SettingKeys.CLONE_BADGE, badge),
             ),
         )

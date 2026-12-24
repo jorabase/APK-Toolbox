@@ -10,6 +10,7 @@ import io.github.bl3xand.apkcloner.clone.build.ApkCloner
 import io.github.bl3xand.apkcloner.clone.CloneRequest
 import io.github.bl3xand.apkcloner.data.ApkSource
 import io.github.bl3xand.apkcloner.data.AppRepository
+import io.github.bl3xand.apkcloner.data.CloneBackup
 import io.github.bl3xand.apkcloner.data.CloneInfo
 import io.github.bl3xand.apkcloner.data.CustomIcons
 import io.github.bl3xand.apkcloner.data.IconStyles
@@ -241,6 +242,80 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         settings.frozenClones = if (frozen) settings.frozenClones + clone.app.packageName else settings.frozenClones - clone.app.packageName
         allClones = allClones.map { if (it.app.packageName == clone.app.packageName) it.withFrozen(frozen) else it }
         publishApps()
+    }
+
+    /**
+     * Recreates the clone a backup describes, from the installed original: same clone
+     * package, name, removed permissions, patches, icon mark and custom picture (saved
+     * first, so this build and every later update carry them). The backup holds no app
+     * data or login - Android does not let another app read it without root - so the
+     * restored clone starts fresh and has to be signed in again.
+     *
+     * False, with the reason said, when there is nothing to build from or the clone
+     * package is held by an app signed with another key, which the restore could not be
+     * installed over. A clone of ours already on that package is rebuilt over itself,
+     * which keeps its data.
+     */
+    fun restoreClone(backup: CloneBackup.Parsed): Boolean {
+        if (_uiState.value.updatingClone != null || _uiState.value.batchRunning) {
+            _events.tryEmit(MainEvent.Message(R.string.clone_restore_busy))
+            return false
+        }
+        val original = allApps.firstOrNull { it.packageName == backup.originalPackage }
+            ?: allClones.firstOrNull { it.app.packageName == backup.originalPackage }?.app
+        if (original == null) {
+            AppLog.warn("Clone restore refused: original ${backup.originalPackage} is not installed")
+            _events.tryEmit(MainEvent.Message(R.string.clone_restore_no_original, backup.originalPackage))
+            return false
+        }
+        if (repository.isTakenByOther(backup.clonePackage)) {
+            AppLog.warn("Clone restore refused: ${backup.clonePackage} is held by another signer")
+            _events.tryEmit(MainEvent.Message(R.string.clone_restore_taken, backup.clonePackage))
+            return false
+        }
+        // Rebuilding over a clone of ours has to sign with the key that clone carries, or
+        // the system rejects the update; a fresh restore takes the active key.
+        val existing = allClones.firstOrNull { it.app.packageName == backup.clonePackage }
+        viewModelScope.launch(Dispatchers.IO) {
+            _uiState.update { it.copy(updatingClone = backup.clonePackage) }
+            rebuildPercent = 0
+            try {
+                AppLog.info(
+                    "Restoring clone ${backup.clonePackage} from ${backup.originalPackage} " +
+                        "(backup version ${backup.versionName.orEmpty()})",
+                )
+                CloneBackup.saveIcon(getApplication(), backup)
+                val style = backup.effectiveStyle
+                val request = original.cloneRequest(
+                    backup.clonePackage, backup.label, style != BadgeStyle.NONE,
+                    existing?.key, backup.removedPermissions, backup.patches,
+                    CustomIcons.load(getApplication(), backup.clonePackage), style,
+                )
+                output.install(cloner.clone(request, updateOutput) { percent ->
+                    rebuildPercent = percent
+                    _uiState.update { it.copy() } // re-render with the new percent
+                })
+                // Only said when it really landed: a failed install is already reported
+                // by the installer path, and a cancelled prompt is not a restore.
+                val landed = runCatching {
+                    getApplication<Application>().packageManager.getPackageInfo(backup.clonePackage, 0)
+                }.isSuccess
+                if (landed) {
+                    _events.tryEmit(MainEvent.Message(R.string.clone_restore_done, backup.label))
+                }
+            } catch (e: Exception) {
+                AppLog.error("Restoring clone ${backup.clonePackage} failed", e)
+                _events.tryEmit(
+                    MainEvent.Message(R.string.clone_restore_failed, e.message ?: e.javaClass.simpleName),
+                )
+            } finally {
+                // The installer session holds its own copy by now.
+                updateOutput.deleteRecursively()
+                _uiState.update { it.copy(updatingClone = null) }
+                rebuildPercent = null
+            }
+        }
+        return true
     }
 
     /** Whether a clone named [packageName] would land on an app that is not a clone made here. */

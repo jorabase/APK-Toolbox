@@ -428,11 +428,18 @@ class AppDetailSheet : BottomSheetDialogFragment() {
             }
         }
 
+        // Every clone the source keeps up to date, listed so it is plain that the
+        // second and third clones update from here too.
+        binding.textTrackedClones.isVisible = app.clonePackages.isNotEmpty()
+        if (app.clonePackages.isNotEmpty()) {
+            binding.textTrackedClones.text = getString(
+                R.string.tracked_clones_list, app.clonePackages.joinToString(", "),
+            )
+        }
         // One more clone next to the one there is. Shown once a clone exists - the
         // tracked one, or any clone already on the device - and a form prefilled with the
-        // next free number lets its name, package and icon mark be chosen. The source
-        // keeps only its one tracked clone up to date; the new one is updated from the
-        // installed original, which the form says.
+        // next free number lets its name, package and icon mark be chosen. The new clone
+        // joins the tracked list, so the source keeps it up to date like the first.
         val taken = runCatching {
             context.packageManager.getInstalledPackages(0).mapTo(HashSet()) { it.packageName }
         }.getOrDefault(emptySet())
@@ -441,7 +448,7 @@ class AppDetailSheet : BottomSheetDialogFragment() {
         binding.buttonMakeAnotherClone.isEnabled = !busy
         binding.buttonMakeAnotherClone.setOnClickListener {
             // The tracked clone's own package is spoken for even while it is not installed.
-            val spokenFor = listOfNotNull(app.clonePackage, app.cloneTarget).toSet()
+            val spokenFor = app.cloneTargets.toSet()
             context.showAnotherCloneForm(app.id, entry.name, spokenFor) { name, target, style ->
                 viewModel.makeAnotherClone(appId, name, target, style)
             }

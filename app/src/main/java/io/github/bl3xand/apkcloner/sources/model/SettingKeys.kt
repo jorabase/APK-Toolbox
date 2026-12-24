@@ -21,6 +21,8 @@ object SettingKeys {
 
     // Installing an app as a clone of itself. These are this app's own: the reference app ignores them.
     const val CLONE_PACKAGE = "clonePackage"
+    /** Every clone package of this app, comma separated; CLONE_PACKAGE keeps the first for old readers. */
+    const val CLONE_PACKAGES = "clonePackages"
     const val CLONE_ACTIVE = "cloneActive"
     const val CLONE_NAME = "cloneName"
     const val CLONE_BADGE = "cloneBadge"
