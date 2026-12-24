@@ -46,6 +46,8 @@ class ApkAnalysis(
     val installedPackage: String?,
     /** Temporary extracted base APK for a bundle preview; deleted when the sheet closes. */
     val tempPreview: File? = null,
+    /** Component counts from the manifest: activities, services, receivers, providers. */
+    val componentCounts: List<Int> = emptyList(),
 )
 
 /**
@@ -54,7 +56,9 @@ class ApkAnalysis(
  */
 object ApkAnalyzer {
 
-    private const val FLAGS = PackageManager.GET_PERMISSIONS or PackageManager.GET_CONFIGURATIONS
+    private const val FLAGS = PackageManager.GET_PERMISSIONS or PackageManager.GET_CONFIGURATIONS or
+        PackageManager.GET_ACTIVITIES or PackageManager.GET_SERVICES or
+        PackageManager.GET_RECEIVERS or PackageManager.GET_PROVIDERS
 
     fun installed(context: Context, packageName: String): ApkAnalysis {
         val info = context.packageManager.packageInfoOrNull(packageName, FLAGS or SIGNERS_FLAG)
@@ -195,6 +199,12 @@ object ApkAnalyzer {
             appInfo = app,
             installedPackage = installedPackage,
             tempPreview = tempPreview,
+            componentCounts = listOf(
+                info.activities?.size ?: 0,
+                info.services?.size ?: 0,
+                info.receivers?.size ?: 0,
+                info.providers?.size ?: 0,
+            ),
         )
     }
 

@@ -260,5 +260,6 @@
   "invalidRegExTooSlow": "Biểu thức chính quy không hợp lệ: quá chậm",
   "regexTimedOut": "Một biểu thức chính quy chạy quá lâu: {}",
   "checkTimedOut": "Nguồn không kịp trả lời",
-  "downloadStalledConflict": "Một lượt tải tệp này khác ngừng phản hồi"
+  "downloadStalledConflict": "Một lượt tải tệp này khác ngừng phản hồi",
+  "playStoreNote": "Version tracking only: Play does not allow APK downloads by other apps, so updates are installed from Play or another source."
 }

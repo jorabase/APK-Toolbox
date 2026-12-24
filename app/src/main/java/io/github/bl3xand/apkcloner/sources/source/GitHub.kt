@@ -170,6 +170,7 @@ class GitHub(hostChanged: Boolean = false) : AppSource("GitHub") {
         val token = if (additionalSettings["skipAuth"] == true) null else getTokenIfAny(additionalSettings)
         val headers = LinkedHashMap<String, String>()
         if (!token.isNullOrEmpty()) headers["Authorization"] = "Token $token"
+        (additionalSettings["ifNoneMatch"] as? String)?.let { headers["If-None-Match"] = it }
         if (forAPKDownload) headers["Accept"] = "application/octet-stream"
         return headers.ifEmpty { null }
     }
@@ -198,11 +199,70 @@ class GitHub(hostChanged: Boolean = false) : AppSource("GitHub") {
 
     private fun apiHost(): String = "https://api.${hosts[0]}"
 
+    /**
+     * One live request per URL at a time, shared by simultaneous checks of the same app,
+     * with ETag conditional requests on repeats: GitHub answers 304 when nothing changed,
+     * which is the server confirming the data is current (never a stale guess), and with
+     * a token such a 304 does not count against the rate limit at all. Once GitHub says
+     * the limit is exhausted, no further request is made until its reset time.
+     */
     private fun sourceRequestWithAuthFallback(url: String, additionalSettings: Map<String, Any?>): HttpResponse {
-        val res = sourceRequest(url, additionalSettings)
+        val key = url + "|" + (getTokenIfAny(additionalSettings)?.hashCode() ?: 0)
+        val (future, owner) = synchronized(inFlight) {
+            inFlight[key]?.let { it to false } ?: run {
+                val created = java.util.concurrent.CompletableFuture<HttpResponse>()
+                inFlight[key] = created
+                created to true
+            }
+        }
+        if (!owner) {
+            try {
+                return future.get()
+            } catch (e: java.util.concurrent.ExecutionException) {
+                throw e.cause ?: e
+            }
+        }
+        try {
+            val result = conditionalRequest(url, additionalSettings)
+            future.complete(result)
+            return result
+        } catch (e: Throwable) {
+            future.completeExceptionally(e)
+            throw e
+        } finally {
+            synchronized(inFlight) { inFlight.remove(key) }
+        }
+    }
+
+    private fun conditionalRequest(url: String, additionalSettings: Map<String, Any?>): HttpResponse {
+        val nowSeconds = System.currentTimeMillis() / 1000
+        // The unauthenticated and token limits are separate; one exhausted says
+        // nothing about the other.
+        val withToken = getTokenIfAny(additionalSettings) != null
+        val resetAt = if (withToken) rateLimitResetAtSeconds else unauthRateLimitResetAtSeconds
+        if (resetAt > nowSeconds) {
+            throw RateLimitError(ceil((resetAt - nowSeconds) / 60.0).toInt().coerceIn(1, 9999))
+        }
+        val cached = synchronized(etagCache) { etagCache[url] }
+        val settings = if (cached == null) additionalSettings else
+            LinkedHashMap(additionalSettings).also { it["ifNoneMatch"] = cached.first }
+        var res = sourceRequest(url, settings)
         // A token that is not authorised for this repository must not block a public repo.
         if (isAuthRejection(res)) {
-            return sourceRequest(url, LinkedHashMap(additionalSettings).also { it["skipAuth"] = true })
+            res = sourceRequest(url, LinkedHashMap(additionalSettings).also { it["skipAuth"] = true })
+        }
+        if (res.statusCode == 304 && cached != null) return cached.second
+        if (res.headers["x-ratelimit-remaining"] == "0") {
+            res.headers["x-ratelimit-reset"]?.toLongOrNull()?.let {
+                if (withToken) rateLimitResetAtSeconds = it else unauthRateLimitResetAtSeconds = it
+            }
+        }
+        val etag = res.headers["etag"]
+        if (res.statusCode == 200 && !etag.isNullOrEmpty()) {
+            synchronized(etagCache) {
+                if (etagCache.size > 64) etagCache.clear()
+                etagCache[url] = etag to res
+            }
         }
         return res
     }
@@ -663,6 +723,19 @@ class GitHub(hostChanged: Boolean = false) : AppSource("GitHub") {
 
     companion object {
         private const val FALLBACK_CACHE_SECONDS = 3600
+
+        /** Simultaneous identical API requests, shared instead of repeated. */
+        private val inFlight = HashMap<String, java.util.concurrent.CompletableFuture<HttpResponse>>()
+
+        /** URL to (ETag, response) for conditional requests; confirmed current by 304. */
+        private val etagCache = HashMap<String, Pair<String, HttpResponse>>()
+
+        /** When GitHub said the rate limit resets; no requests are made before then. */
+        @Volatile
+        private var rateLimitResetAtSeconds: Long = 0
+
+        @Volatile
+        private var unauthRateLimitResetAtSeconds: Long = 0
 
         /** How much of the history a rollback is offered; the API page holds twice that. */
         private const val MAX_HISTORY_RELEASES = 50

@@ -242,9 +242,22 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
         else binding.buttonCustomIcon.setIconResource(R.drawable.ic_label)
         binding.buttonCustomIcon.isEnabled = clone.canRebuild && !busy
         binding.buttonCustomIcon.setOnClickListener { pickIcon.launch("image/*") }
+        binding.buttonCreateIcon.isEnabled = clone.canRebuild && !busy
+        binding.buttonCreateIcon.setOnClickListener {
+            val initial = io.github.bl3xand.apkcloner.data.IconDesigns.load(context, clone.app.packageName)
+                ?: io.github.bl3xand.apkcloner.data.IconDesign(
+                    text = clone.app.label.take(1).uppercase().ifEmpty { "A" },
+                )
+            context.showIconCreator(initial) { design, bitmap ->
+                io.github.bl3xand.apkcloner.data.CustomIcons.save(context, clone.app.packageName, bitmap)
+                io.github.bl3xand.apkcloner.data.IconDesigns.save(context, clone.app.packageName, design)
+                rebuild(clone)
+            }
+        }
         binding.buttonCustomIcon.setOnLongClickListener {
             val hadIcon = io.github.bl3xand.apkcloner.data.CustomIcons.loadPreview(context, clone.app.packageName) != null
             io.github.bl3xand.apkcloner.data.CustomIcons.delete(context, clone.app.packageName)
+            io.github.bl3xand.apkcloner.data.IconDesigns.delete(context, clone.app.packageName)
             if (hadIcon) Messages.show(getString(R.string.clone_custom_icon_removed))
             rebuild(clone)
             true
@@ -276,6 +289,7 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
                 if (style == effectiveStyle && customIcon == null) return@setOnClickListener
                 io.github.bl3xand.apkcloner.data.IconStyles.save(context, clone.app.packageName, style)
                 io.github.bl3xand.apkcloner.data.CustomIcons.delete(context, clone.app.packageName)
+                io.github.bl3xand.apkcloner.data.IconDesigns.delete(context, clone.app.packageName)
                 rebuild(clone)
             }
         }

@@ -60,6 +60,12 @@ object AppBackup {
                 )
             }
         }
+        val designs = JSONObject()
+        File(context.filesDir, "icon-designs").listFiles()?.forEach { file ->
+            if (file.isFile && file.name.endsWith(".json") && file.length() in 1..65536) {
+                designs.put(file.name.removeSuffix(".json"), file.readText())
+            }
+        }
         val keyName = SigningKeys.get(context).custom?.certificate?.subjectX500Principal?.name ?: "bundled"
         return JSONObject().apply {
             put("backupVersion", BACKUP_VERSION)
@@ -69,6 +75,7 @@ object AppBackup {
             put("appSettings", appSettings)
             put("iconStyles", styles)
             put("customIcons", icons)
+            put("iconDesigns", designs)
             // Name only, so the user knows which key the clones expect; never the key itself.
             put("signingKeyName", keyName)
         }.toString(2)
@@ -133,6 +140,17 @@ object AppBackup {
                 throw IllegalArgumentException("Custom icon picture in backup is damaged")
             }
         }
+        if (root.has("iconDesigns") && root.optJSONObject("iconDesigns") == null && !root.isNull("iconDesigns")) {
+            throw IllegalArgumentException("Backup icon designs are unreadable")
+        }
+        val designs = root.optJSONObject("iconDesigns") ?: JSONObject()
+        for (key in designs.keys()) {
+            val raw = designs.opt(key) as? String
+                ?: throw IllegalArgumentException("Icon design in backup is unreadable")
+            if (IconDesign.fromJson(raw) == null) {
+                throw IllegalArgumentException("Icon design in backup is damaged")
+            }
+        }
         if (root.optJSONObject("appSettings") == null && root.has("appSettings")) {
             throw IllegalArgumentException("Backup app settings are unreadable")
         }
@@ -152,6 +170,12 @@ object AppBackup {
             val style = BadgeStyle.of(styles.opt(key) as? String)
                 ?: throw IllegalArgumentException("Unknown icon style in backup: $key")
             key to style
+        }.toList()
+        val designs = root.optJSONObject("iconDesigns") ?: JSONObject()
+        val decodedDesigns = designs.keys().asSequence().map { key ->
+            val design = IconDesign.fromJson(designs.opt(key) as? String)
+                ?: throw IllegalArgumentException("Icon design in backup is damaged")
+            key to design
         }.toList()
         val icons = root.optJSONObject("customIcons") ?: JSONObject()
         val decodedIcons = icons.keys().asSequence().map { key ->
@@ -192,9 +216,11 @@ object AppBackup {
 
         val stylesDir = File(context.filesDir, "icon-styles")
         val iconsDir = File(context.filesDir, "custom-icons")
+        val designsDir = File(context.filesDir, "icon-designs")
         if (replace) {
             stylesDir.deleteRecursively()
             iconsDir.deleteRecursively()
+            designsDir.deleteRecursively()
         }
         stylesDir.mkdirs()
         iconsDir.mkdirs()
@@ -203,6 +229,9 @@ object AppBackup {
         }
         for ((key, bytes) in decodedIcons) {
             CustomIcons.saveBytes(context, key, bytes)
+        }
+        for ((key, design) in decodedDesigns) {
+            IconDesigns.save(context, key, design)
         }
         AppLog.info(
             "Backup restored (${if (replace) "replace" else "merge"}): ${imported.size} tracked, " +

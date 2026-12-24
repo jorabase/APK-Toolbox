@@ -260,5 +260,6 @@
   "invalidRegExTooSlow": "অবৈধ রেগুলার এক্সপ্রেশন: খুব ধীর",
   "regexTimedOut": "একটি রেগুলার এক্সপ্রেশন খুব বেশি সময় নিয়েছে: {}",
   "checkTimedOut": "উৎস সময়মতো সাড়া দেয়নি",
-  "downloadStalledConflict": "এই ফাইলের আরেকটি ডাউনলোড সাড়া দেওয়া বন্ধ করে দিয়েছে"
+  "downloadStalledConflict": "এই ফাইলের আরেকটি ডাউনলোড সাড়া দেওয়া বন্ধ করে দিয়েছে",
+  "playStoreNote": "শুধু version tracking: Play অন্য অ্যাপকে APK download করতে দেয় না, তাই update Play বা অন্য source থেকে install করতে হবে।"
 }

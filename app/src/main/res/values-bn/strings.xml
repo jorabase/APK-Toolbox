@@ -405,4 +405,22 @@
     <string name="copied_to_clipboard">কপি হয়েছে: %1$s</string>
     <string name="stats_title">পরিসংখ্যান</string>
     <string name="stats_body">ইনস্টল করা অ্যাপ: %1$d\nক্লোন: %2$d\nপুরোনো ক্লোন: %3$d\nপিন করা অ্যাপ: %4$d\nমোট APK আকার: %5$s\nক্লোন APK আকার: %6$s</string>
+    <string name="icon_create">নিজের icon তৈরি করুন</string>
+    <string name="icon_create_text_hint">অক্ষর, সংখ্যা বা emoji</string>
+    <string name="icon_create_background">Background-এর রঙ</string>
+    <string name="icon_create_gradient">Gradient</string>
+    <string name="icon_create_shape">আকৃতি</string>
+    <string name="icon_create_shape_circle">গোল</string>
+    <string name="icon_create_shape_squircle">Squircle</string>
+    <string name="icon_create_shape_rounded">Rounded</string>
+    <string name="icon_create_text_colour">লেখার রঙ</string>
+    <string name="icon_create_colour">রঙ</string>
+    <string name="icon_create_size">লেখার size</string>
+    <string name="icon_create_border">Border</string>
+    <string name="icon_create_apply">এই icon ব্যবহার করুন</string>
+    <string name="analyze_components">Components: %1$d activities · %2$d services · %3$d receivers · %4$d providers</string>
+    <string name="analyze_risk">Permission ঝুঁকি: %2$dটির মধ্যে %1$dটি dangerous</string>
+    <string name="settings_clear_cache">Download cache পরিষ্কার করুন</string>
+    <string name="settings_clear_cache_with_size">Download cache পরিষ্কার করুন (%1$s)</string>
+    <string name="settings_clear_cache_done">Cache পরিষ্কার হয়েছে, %1$s খালি হয়েছে</string>
 </resources>

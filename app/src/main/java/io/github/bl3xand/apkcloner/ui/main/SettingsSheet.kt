@@ -315,6 +315,47 @@ class SettingsSheet : BottomSheetDialogFragment() {
         binding.buttonCloneLockSet.setOnClickListener { setClonePin(change = false) }
         binding.buttonCloneLockChange.setOnClickListener { setClonePin(change = true) }
         binding.buttonCloneLockRemove.setOnClickListener { removeClonePin() }
+        // The app's own download/work cache, with its size; the Telegram session in the
+        // cache is never touched, so signing in again is not needed after a clean.
+        fun cacheDirs(): List<java.io.File> = listOfNotNull(
+            requireContext().cacheDir, requireContext().externalCacheDir,
+        )
+        fun cacheSize(): Long = cacheDirs().sumOf { dir ->
+            dir.listFiles()?.filter { it.name != "telegram" }
+                ?.sumOf { file -> file.walkTopDown().filter { it.isFile }.sumOf { it.length() } }
+                ?: 0L
+        }
+        fun renderCacheSize() {
+            viewLifecycleOwner.lifecycleScope.launch {
+                val size = withContext(Dispatchers.IO) { cacheSize() }
+                _binding?.buttonClearCache?.text = getString(
+                    R.string.settings_clear_cache_with_size,
+                    android.text.format.Formatter.formatShortFileSize(requireContext(), size),
+                )
+            }
+        }
+        renderCacheSize()
+        binding.buttonClearCache.setOnClickListener {
+            viewLifecycleOwner.lifecycleScope.launch {
+                val freed = withContext(Dispatchers.IO) {
+                    val before = cacheSize()
+                    cacheDirs().forEach { dir ->
+                        dir.listFiles()?.filter { it.name != "telegram" }
+                            ?.forEach { it.deleteRecursively() }
+                    }
+                    (before - cacheSize()).coerceAtLeast(0L)
+                }
+                if (isAdded) {
+                    Messages.show(
+                        getString(
+                            R.string.settings_clear_cache_done,
+                            android.text.format.Formatter.formatShortFileSize(requireContext(), freed),
+                        ),
+                    )
+                    renderCacheSize()
+                }
+            }
+        }
         binding.buttonSourcesSettings.setOnClickListener {
             if (parentFragmentManager.findFragmentByTag(SourcesSettingsSheet.TAG) == null) {
                 SourcesSettingsSheet().show(parentFragmentManager, SourcesSettingsSheet.TAG)

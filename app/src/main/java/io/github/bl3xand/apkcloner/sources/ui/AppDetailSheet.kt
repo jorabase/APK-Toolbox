@@ -55,6 +55,7 @@ import io.github.bl3xand.apkcloner.ui.openUrl
 import io.github.bl3xand.apkcloner.ui.look
 import io.github.bl3xand.apkcloner.ui.clone.pickClonePermissions
 import io.github.bl3xand.apkcloner.ui.clone.showAnotherCloneForm
+import io.github.bl3xand.apkcloner.ui.clone.showIconCreator
 import io.github.bl3xand.apkcloner.ui.show
 import io.github.bl3xand.apkcloner.ui.showError
 import io.github.bl3xand.apkcloner.ui.themeColor
@@ -343,10 +344,26 @@ class AppDetailSheet : BottomSheetDialogFragment() {
             options.buttonCustomIcon.isEnabled = !busy
             renderCustomIcon(options.buttonCustomIcon, app.cloneTarget)
             options.buttonCustomIcon.setOnClickListener { pickIcon.launch("image/*") }
+            options.buttonCreateIcon.isEnabled = !busy
+            options.buttonCreateIcon.setOnClickListener {
+                val target = app.cloneTarget ?: return@setOnClickListener
+                val initial = io.github.bl3xand.apkcloner.data.IconDesigns.load(context, target)
+                    ?: io.github.bl3xand.apkcloner.data.IconDesign(
+                        text = entry.name.take(1).uppercase().ifEmpty { "A" },
+                    )
+                context.showIconCreator(initial) { design, bitmap ->
+                    io.github.bl3xand.apkcloner.data.CustomIcons.save(context, target, bitmap)
+                    io.github.bl3xand.apkcloner.data.IconDesigns.save(context, target, design)
+                    renderCustomIcon(options.buttonCustomIcon, target)
+                }
+            }
             options.buttonCustomIcon.setOnLongClickListener {
                 val target = app.cloneTarget
                 val hadIcon = target != null && io.github.bl3xand.apkcloner.data.CustomIcons.loadPreview(context, target) != null
-                target?.let { io.github.bl3xand.apkcloner.data.CustomIcons.delete(context, it) }
+                target?.let {
+                    io.github.bl3xand.apkcloner.data.CustomIcons.delete(context, it)
+                    io.github.bl3xand.apkcloner.data.IconDesigns.delete(context, it)
+                }
                 renderCustomIcon(options.buttonCustomIcon, target)
                 if (hadIcon) Messages.show(getString(R.string.clone_custom_icon_removed))
                 true

@@ -49,6 +49,7 @@ object SourceRegistry {
         { CoolApk() },
         { SourceForge() },
         { Jenkins() },
+        { GooglePlay() },
         { APKMirror() },
         { RockMods() },
         { TelegramApp() },

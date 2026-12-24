@@ -260,5 +260,6 @@
   "invalidRegExTooSlow": "Geçersiz düzenli ifade: çok yavaş",
   "regexTimedOut": "Bir düzenli ifade çok uzun sürdü: {}",
   "checkTimedOut": "Kaynak zamanında yanıt vermedi",
-  "downloadStalledConflict": "Bu dosyanın başka bir indirmesi yanıt vermeyi bıraktı"
+  "downloadStalledConflict": "Bu dosyanın başka bir indirmesi yanıt vermeyi bıraktı",
+  "playStoreNote": "Version tracking only: Play does not allow APK downloads by other apps, so updates are installed from Play or another source."
 }

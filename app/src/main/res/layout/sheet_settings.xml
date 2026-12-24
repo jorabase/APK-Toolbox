@@ -608,6 +608,15 @@
             android:text="@string/settings_sources"
             app:icon="@drawable/ic_settings" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonClearCache"
+            style="@style/Widget.ApkCloner.Button.Action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/settings_clear_cache"
+            app:icon="@drawable/ic_settings" />
+
         <com.google.android.material.divider.MaterialDivider
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

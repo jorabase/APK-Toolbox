@@ -114,6 +114,17 @@ class AnalyzeSheet : BottomSheetDialogFragment() {
             analysis.abis.ifEmpty { listOf(getString(R.string.analyze_none)) }.joinToString()
         lines += "${getString(R.string.analyze_features)}: " +
             analysis.features.ifEmpty { listOf(getString(R.string.analyze_none)) }.joinToString()
+        if (analysis.componentCounts.size == 4) {
+            lines += getString(
+                R.string.analyze_components,
+                analysis.componentCounts[0], analysis.componentCounts[1],
+                analysis.componentCounts[2], analysis.componentCounts[3],
+            )
+        }
+        lines += getString(
+            R.string.analyze_risk,
+            analysis.permissions.count { it.dangerous }, analysis.permissions.size,
+        )
         binding.textDetails.text = lines.joinToString("\n")
 
         binding.textPermissionsTitle.text = getString(R.string.analyze_permissions, analysis.permissions.size)

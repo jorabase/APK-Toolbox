@@ -412,4 +412,22 @@
     <string name="copied_to_clipboard">تم النسخ: %1$s</string>
     <string name="stats_title">إحصاءات</string>
     <string name="stats_body">التطبيقات المثبتة: %1$d\nالنسخ: %2$d\nالنسخ القديمة: %3$d\nالتطبيقات المثبتة أعلى: %4$d\nإجمالي حجم APK: %5$s\nحجم APK للنسخ: %6$s</string>
+    <string name="icon_create">Create your own icon</string>
+    <string name="icon_create_text_hint">Letter, number or emoji</string>
+    <string name="icon_create_background">Background colour</string>
+    <string name="icon_create_gradient">Gradient</string>
+    <string name="icon_create_shape">Shape</string>
+    <string name="icon_create_shape_circle">Circle</string>
+    <string name="icon_create_shape_squircle">Squircle</string>
+    <string name="icon_create_shape_rounded">Rounded</string>
+    <string name="icon_create_text_colour">Text colour</string>
+    <string name="icon_create_colour">Colour</string>
+    <string name="icon_create_size">Text size</string>
+    <string name="icon_create_border">Border</string>
+    <string name="icon_create_apply">Use this icon</string>
+    <string name="analyze_components">Components: %1$d activities · %2$d services · %3$d receivers · %4$d providers</string>
+    <string name="analyze_risk">Permission risk: %1$d dangerous of %2$d permissions</string>
+    <string name="settings_clear_cache">Clear download cache</string>
+    <string name="settings_clear_cache_with_size">Clear download cache (%1$s)</string>
+    <string name="settings_clear_cache_done">Cache cleared, %1$s freed</string>
 </resources>

@@ -261,5 +261,6 @@
   "invalidRegExTooSlow": "Неверное регулярное выражение: слишком медленное",
   "regexTimedOut": "Регулярное выражение обрабатывалось слишком долго: {}",
   "checkTimedOut": "Источник не ответил вовремя",
-  "downloadStalledConflict": "Другая загрузка этого файла перестала отвечать"
+  "downloadStalledConflict": "Другая загрузка этого файла перестала отвечать",
+  "playStoreNote": "Version tracking only: Play does not allow APK downloads by other apps, so updates are installed from Play or another source."
 }

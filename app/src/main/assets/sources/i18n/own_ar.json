@@ -264,5 +264,6 @@
   "invalidRegExTooSlow": "تعبير نمطي غير صالح: بطيء جدًا",
   "regexTimedOut": "استغرق تعبير نمطي وقتًا طويلًا: {}",
   "checkTimedOut": "لم يجد المصدر الوقت للرد",
-  "downloadStalledConflict": "توقف تنزيل آخر لهذا الملف عن الاستجابة"
+  "downloadStalledConflict": "توقف تنزيل آخر لهذا الملف عن الاستجابة",
+  "playStoreNote": "Version tracking only: Play does not allow APK downloads by other apps, so updates are installed from Play or another source."
 }

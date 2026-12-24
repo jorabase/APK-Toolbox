@@ -260,5 +260,6 @@
   "invalidRegExTooSlow": "Expressão regular inválida: lenta demais",
   "regexTimedOut": "Uma expressão regular demorou demais: {}",
   "checkTimedOut": "A fonte não respondeu a tempo",
-  "downloadStalledConflict": "Outro download deste arquivo parou de responder"
+  "downloadStalledConflict": "Outro download deste arquivo parou de responder",
+  "playStoreNote": "Version tracking only: Play does not allow APK downloads by other apps, so updates are installed from Play or another source."
 }

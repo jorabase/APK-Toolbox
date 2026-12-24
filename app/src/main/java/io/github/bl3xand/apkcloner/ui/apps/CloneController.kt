@@ -53,6 +53,9 @@ class CloneController(
     /** The user's own picture for the clone's icon; forgotten when another app is picked. */
     var customIcon: Bitmap? = null
 
+    /** The design behind [customIcon] when it was made in the icon creator, if any. */
+    var customIconDesign: io.github.bl3xand.apkcloner.data.IconDesign? = null
+
     /** The mark style chosen for the clone's icon; the dot until another is picked. */
     var badgeStyle: BadgeStyle = BadgeStyle.DOT
 
@@ -75,6 +78,7 @@ class CloneController(
         removedPermissions = emptySet()
         patches = emptySet()
         customIcon = null
+        customIconDesign = null
         badgeStyle = BadgeStyle.DOT
         _state.value = CloneState.Idle
         events.tryEmit(MainEvent.SourceReady(source))
@@ -121,6 +125,9 @@ class CloneController(
                     val targetFilesDir = filesDir ?: tempDir.parentFile?.parentFile?.let { File(it, "files") }
                     if (targetFilesDir != null) {
                         customIcon?.let { picture -> CustomIcons.saveToDir(targetFilesDir, newPackage, picture) }
+                        customIconDesign?.let { design ->
+                            io.github.bl3xand.apkcloner.data.IconDesigns.saveToDir(targetFilesDir, newPackage, design)
+                        }
                         IconStyles.saveToDir(targetFilesDir, newPackage, style)
                     }
                     CloneState.Done(built).also {
@@ -154,6 +161,7 @@ class CloneController(
         _state.value = CloneState.Idle
         selected = null
         customIcon = null
+        customIconDesign = null
         badgeStyle = BadgeStyle.DOT
         scope.launch(Dispatchers.IO) {
             sheetOutput.deleteRecursively()

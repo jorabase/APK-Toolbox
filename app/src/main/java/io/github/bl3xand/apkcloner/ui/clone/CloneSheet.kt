@@ -151,9 +151,21 @@ class CloneSheet : BottomSheetDialogFragment() {
         binding.buttonClone.setOnClickListener { startClone() }
         binding.buttonInstall.setOnClickListener { viewModel.cloning.installResult() }
         binding.options.buttonCustomIcon.setOnClickListener { pickIcon.launch("image/*") }
+        binding.options.buttonCreateIcon.setOnClickListener {
+            val initial = viewModel.cloning.customIconDesign
+                ?: io.github.bl3xand.apkcloner.data.IconDesign(
+                    text = source.label.take(1).uppercase().ifEmpty { "A" },
+                )
+            requireContext().showIconCreator(initial) { design, bitmap ->
+                viewModel.cloning.customIconDesign = design
+                viewModel.cloning.customIcon = bitmap
+                renderCustomIcon()
+            }
+        }
         binding.options.buttonCustomIcon.setOnLongClickListener {
             val hadIcon = viewModel.cloning.customIcon != null
             viewModel.cloning.customIcon = null
+            viewModel.cloning.customIconDesign = null
             renderCustomIcon()
             if (hadIcon) Messages.show(getString(R.string.clone_custom_icon_removed))
             true

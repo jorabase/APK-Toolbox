@@ -260,5 +260,6 @@
   "invalidRegExTooSlow": "Ekspresi reguler tak sah: terlalu lambat",
   "regexTimedOut": "Ekspresi reguler memakan waktu terlalu lama: {}",
   "checkTimedOut": "Sumber tidak menjawab tepat waktu",
-  "downloadStalledConflict": "Pengunduhan lain dari berkas ini berhenti merespons"
+  "downloadStalledConflict": "Pengunduhan lain dari berkas ini berhenti merespons",
+  "playStoreNote": "Version tracking only: Play does not allow APK downloads by other apps, so updates are installed from Play or another source."
 }
