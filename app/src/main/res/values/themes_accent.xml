@@ -28,8 +28,6 @@
         <item name="colorTertiaryFixedDim">#BDC5EA</item>
         <item name="colorOnTertiaryFixed">#11193B</item>
         <item name="colorOnTertiaryFixedVariant">#273D9E</item>
-        <item name="colorInversePrimary">#4BDBCD</item>
-        <item name="colorSurfaceTint">#0C6A61</item>
         <item name="colorAccent">#0C6A61</item>
         <item name="android:colorAccent">#0C6A61</item>
         <item name="colorControlActivated">#0C6A61</item>
@@ -59,8 +57,6 @@
         <item name="colorTertiaryFixedDim">#ADD459</item>
         <item name="colorOnTertiaryFixed">#171E07</item>
         <item name="colorOnTertiaryFixedVariant">#394D0F</item>
-        <item name="colorInversePrimary">#F1BC98</item>
-        <item name="colorSurfaceTint">#9C4409</item>
         <item name="colorAccent">#9C4409</item>
         <item name="android:colorAccent">#9C4409</item>
         <item name="colorControlActivated">#9C4409</item>
@@ -90,8 +86,6 @@
         <item name="colorTertiaryFixedDim">#D2BEEB</item>
         <item name="colorOnTertiaryFixed">#24123B</item>
         <item name="colorOnTertiaryFixedVariant">#5D279E</item>
-        <item name="colorInversePrimary">#AACAEE</item>
-        <item name="colorSurfaceTint">#145EB1</item>
         <item name="colorAccent">#145EB1</item>
         <item name="android:colorAccent">#145EB1</item>
         <item name="colorControlActivated">#145EB1</item>
@@ -121,8 +115,6 @@
         <item name="colorTertiaryFixedDim">#E2BCD1</item>
         <item name="colorOnTertiaryFixed">#2D1321</item>
         <item name="colorOnTertiaryFixedVariant">#762B54</item>
-        <item name="colorInversePrimary">#D5BDEA</item>
-        <item name="colorSurfaceTint">#8330CB</item>
         <item name="colorAccent">#8330CB</item>
         <item name="android:colorAccent">#8330CB</item>
         <item name="colorControlActivated">#8330CB</item>
@@ -152,8 +144,6 @@
         <item name="colorTertiaryFixedDim">#DFC2A2</item>
         <item name="colorOnTertiaryFixed">#25190C</item>
         <item name="colorOnTertiaryFixedVariant">#613F1B</item>
-        <item name="colorInversePrimary">#EFB7CD</item>
-        <item name="colorSurfaceTint">#B51B58</item>
         <item name="colorAccent">#B51B58</item>
         <item name="android:colorAccent">#B51B58</item>
         <item name="colorControlActivated">#B51B58</item>
@@ -183,8 +173,6 @@
         <item name="colorTertiaryFixedDim">#9ECFD3</item>
         <item name="colorOnTertiaryFixed">#0E1E20</item>
         <item name="colorOnTertiaryFixedVariant">#204D51</item>
-        <item name="colorInversePrimary">#8DD799</item>
-        <item name="colorSurfaceTint">#1D6C2A</item>
         <item name="colorAccent">#1D6C2A</item>
         <item name="android:colorAccent">#1D6C2A</item>
         <item name="colorControlActivated">#1D6C2A</item>
