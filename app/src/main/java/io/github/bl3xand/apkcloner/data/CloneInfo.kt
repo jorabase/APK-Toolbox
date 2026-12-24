@@ -31,6 +31,7 @@ class CloneInfo(
     /** Set for this clone in the Clones tab; a clone that a source keeps current has it there. */
     private val keptAsIs: Boolean = false,
     private val ownCategories: Set<String> = emptySet(),
+    val note: String = "",
 ) {
     /** The categories it is filed under: the tracked app's, when a source keeps it current. */
     val categories: Set<String> get() = tracked?.app?.categories?.toSet() ?: ownCategories
@@ -51,11 +52,15 @@ class CloneInfo(
         } else original != null && original.versionCode > app.versionCode
 
     /** The same clone as [entry] now has it: tracked by it, or by nothing. */
-    fun withTracked(entry: AppEntry?) = CloneInfo(app, originalPackage, original, key, badged, removedPermissions, patches, patchesNotApplied, entry, keptAsIs, ownCategories)
+    fun withTracked(entry: AppEntry?) = CloneInfo(app, originalPackage, original, key, badged, removedPermissions, patches, patchesNotApplied, entry, keptAsIs, ownCategories, note)
 
-    fun withFrozen(value: Boolean) = CloneInfo(app, originalPackage, original, key, badged, removedPermissions, patches, patchesNotApplied, tracked, value, ownCategories)
+    fun withFrozen(value: Boolean) = CloneInfo(app, originalPackage, original, key, badged, removedPermissions, patches, patchesNotApplied, tracked, value, ownCategories, note)
 
-    fun withCategories(value: Set<String>) = CloneInfo(app, originalPackage, original, key, badged, removedPermissions, patches, patchesNotApplied, tracked, keptAsIs, value)
+    fun withCategories(value: Set<String>) = CloneInfo(app, originalPackage, original, key, badged, removedPermissions, patches, patchesNotApplied, tracked, keptAsIs, value, note)
+
+    fun withNote(value: String) = CloneInfo(app, originalPackage, original, key, badged, removedPermissions, patches, patchesNotApplied, tracked, keptAsIs, ownCategories, value.trim())
+
+    fun withPinned(pinned: Boolean) = CloneInfo(app.withPinned(pinned), originalPackage, original, key, badged, removedPermissions, patches, patchesNotApplied, tracked, keptAsIs, ownCategories, note)
 
     /** Whether the clone can be built again: from its source, or from the installed original. */
     val canRebuild: Boolean get() = tracked != null || original != null

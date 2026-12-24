@@ -374,4 +374,32 @@
     <string name="sources_partial_clone_update">%2$d개 중 %1$d개 복제 앱을 업데이트할 수 없습니다</string>
     <string name="clone_custom_icon_removed">사용자 지정 아이콘을 제거했습니다</string>
     <string name="batch_cancelled_suffix">(취소됨)</string>
+
+    <!-- v1.4.0 -->
+    <string name="app_last_used">사용 %1$s</string>
+    <string name="app_last_updated">업데이트 %1$s</string>
+    <string name="clone_storage_info">저장공간 및 활동</string>
+    <string name="sort_title">정렬</string>
+    <string name="sort_name_asc">이름 (A–Z)</string>
+    <string name="sort_name_desc">이름 (Z–A)</string>
+    <string name="sort_size_desc">APK 큰 순</string>
+    <string name="sort_updated_desc">최근 업데이트순</string>
+    <string name="sort_last_used_desc">최근 사용순</string>
+    <string name="sources_share_export">가져오기/내보내기</string>
+    <string name="sources_share_json">소스 JSON 공유</string>
+    <string name="sources_save_json">소스 JSON 파일 저장</string>
+    <string name="sources_import_json">소스 JSON 가져오기</string>
+    <string name="clone_note">클론 메모</string>
+    <string name="clone_note_hint">이 클론의 메모를 추가하세요 (계정, 용도 등)</string>
+    <string name="clone_note_saved">클론 메모가 저장되었습니다</string>
+    <string name="clone_note_cleared">클론 메모가 삭제되었습니다</string>
+    <string name="app_pin">상단에 고정</string>
+    <string name="app_unpin">고정 해제</string>
+    <string name="app_open">앱 열기</string>
+    <string name="app_system_info">앱 정보 (시스템)</string>
+    <string name="app_copy_package">패키지 이름 복사</string>
+    <string name="app_no_launcher">이 앱에는 열 수 있는 실행 화면이 없습니다</string>
+    <string name="copied_to_clipboard">복사됨: %1$s</string>
+    <string name="stats_title">통계</string>
+    <string name="stats_body">설치된 앱: %1$d\n클론: %2$d\n업데이트 필요 클론: %3$d\n고정된 앱: %4$d\n전체 APK 크기: %5$s\n클론 APK 크기: %6$s</string>
 </resources>

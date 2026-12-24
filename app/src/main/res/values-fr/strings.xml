@@ -378,4 +378,32 @@
     <string name="sources_partial_clone_update">%1$d clone(s) sur %2$d n\'ont pas pu être mis à jour</string>
     <string name="clone_custom_icon_removed">Icône personnalisée supprimée</string>
     <string name="batch_cancelled_suffix">(annulé)</string>
+
+    <!-- v1.4.0 -->
+    <string name="app_last_used">Utilisé %1$s</string>
+    <string name="app_last_updated">Mis à jour %1$s</string>
+    <string name="clone_storage_info">Stockage et activité</string>
+    <string name="sort_title">Trier</string>
+    <string name="sort_name_asc">Nom (A–Z)</string>
+    <string name="sort_name_desc">Nom (Z–A)</string>
+    <string name="sort_size_desc">APK le plus volumineux</string>
+    <string name="sort_updated_desc">Récemment mis à jour</string>
+    <string name="sort_last_used_desc">Récemment utilisé</string>
+    <string name="sources_share_export">Importer/Exporter</string>
+    <string name="sources_share_json">Partager le JSON des sources</string>
+    <string name="sources_save_json">Enregistrer le JSON des sources</string>
+    <string name="sources_import_json">Importer le JSON des sources</string>
+    <string name="clone_note">Note du clone</string>
+    <string name="clone_note_hint">Ajouter une note pour ce clone (compte, usage, etc.)</string>
+    <string name="clone_note_saved">Note du clone enregistrée</string>
+    <string name="clone_note_cleared">Note du clone effacée</string>
+    <string name="app_pin">Épingler en haut</string>
+    <string name="app_unpin">Désépingler</string>
+    <string name="app_open">Ouvrir l\'application</string>
+    <string name="app_system_info">Infos de l\'appli (système)</string>
+    <string name="app_copy_package">Copier le nom du paquet</string>
+    <string name="app_no_launcher">Cette application n\'a pas d\'écran de lancement</string>
+    <string name="copied_to_clipboard">Copié : %1$s</string>
+    <string name="stats_title">Statistiques</string>
+    <string name="stats_body">Applis installées : %1$d\nClones : %2$d\nClones obsolètes : %3$d\nApplis épinglées : %4$d\nTaille totale APK : %5$s\nTaille APK clones : %6$s</string>
 </resources>

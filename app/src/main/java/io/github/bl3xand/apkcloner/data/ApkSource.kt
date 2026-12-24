@@ -22,7 +22,15 @@ class ApkSource(
      * store or app that installed it. Null for a file that is not installed.
      */
     val origin: String? = null,
+    val apkSizeBytes: Long = 0L,
+    val lastUpdateTime: Long = 0L,
+    val lastUsedTime: Long = 0L,
+    val isPinned: Boolean = false,
 ) {
+    fun withPinned(pinned: Boolean) = ApkSource(
+        packageName, label, versionName, versionCode, apkPaths, isSystem, appInfo, origin,
+        apkSizeBytes, lastUpdateTime, lastUsedTime, pinned,
+    )
     fun cloneRequest(
         newPackage: String,
         newLabel: String,

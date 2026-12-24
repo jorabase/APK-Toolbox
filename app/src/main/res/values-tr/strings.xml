@@ -376,4 +376,32 @@
     <string name="sources_partial_clone_update">%2$d klondan %1$d tanesi güncellenemedi</string>
     <string name="clone_custom_icon_removed">Özel simge kaldırıldı</string>
     <string name="batch_cancelled_suffix">(iptal edildi)</string>
+
+    <!-- v1.4.0 -->
+    <string name="app_last_used">Kullanım %1$s</string>
+    <string name="app_last_updated">Güncelleme %1$s</string>
+    <string name="clone_storage_info">Depolama ve etkinlik</string>
+    <string name="sort_title">Sırala</string>
+    <string name="sort_name_asc">Ad (A–Z)</string>
+    <string name="sort_name_desc">Ad (Z–A)</string>
+    <string name="sort_size_desc">En büyük APK önce</string>
+    <string name="sort_updated_desc">Yakın zamanda güncellenen</string>
+    <string name="sort_last_used_desc">Yakın zamanda kullanılan</string>
+    <string name="sources_share_export">İçe/Dışa Aktar</string>
+    <string name="sources_share_json">Kaynak JSON paylaş</string>
+    <string name="sources_save_json">Kaynak JSON kaydet</string>
+    <string name="sources_import_json">Kaynak JSON içe aktar</string>
+    <string name="clone_note">Klon notu</string>
+    <string name="clone_note_hint">Bu klon için not ekleyin (hesap, amaç vb.)</string>
+    <string name="clone_note_saved">Klon notu kaydedildi</string>
+    <string name="clone_note_cleared">Klon notu silindi</string>
+    <string name="app_pin">Üste sabitle</string>
+    <string name="app_unpin">Sabitlemeyi kaldır</string>
+    <string name="app_open">Uygulamayı aç</string>
+    <string name="app_system_info">Uygulama bilgisi (sistem)</string>
+    <string name="app_copy_package">Paket adını kopyala</string>
+    <string name="app_no_launcher">Bu uygulamanın açılacak başlatıcı ekranı yok</string>
+    <string name="copied_to_clipboard">Kopyalandı: %1$s</string>
+    <string name="stats_title">İstatistikler</string>
+    <string name="stats_body">Yüklü uygulamalar: %1$d\nKlonlar: %2$d\nGüncel olmayan klonlar: %3$d\nSabitlenen uygulamalar: %4$d\nToplam APK boyutu: %5$s\nKlon APK boyutu: %6$s</string>
 </resources>

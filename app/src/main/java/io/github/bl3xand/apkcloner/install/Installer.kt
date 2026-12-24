@@ -72,10 +72,12 @@ interface Installer {
          * whole wait and tell a real removal from the user backing out of the prompt.
          */
         suspend fun uninstall(context: Context, packageName: String): Boolean {
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
             val pending = PendingIntent.getBroadcast(
                 context, packageName.hashCode(),
                 Intent(context, UninstallReceiver::class.java).setPackage(context.packageName),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+                flags,
             )
             return coroutineScope {
                 // Subscribed before the prompt starts, so a quick result cannot slip past us.

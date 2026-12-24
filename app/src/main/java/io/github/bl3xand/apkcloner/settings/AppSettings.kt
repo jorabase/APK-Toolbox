@@ -106,6 +106,39 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(SettingsKeys.MERGE_FORCE, false)
         set(value) = put(SettingsKeys.MERGE_FORCE, value)
 
+    var appsSort: String
+        get() = prefs.getString(SettingsKeys.APPS_SORT, "name_asc") ?: "name_asc"
+        set(value) = put(SettingsKeys.APPS_SORT, value)
+
+    var clonesSort: String
+        get() = prefs.getString(SettingsKeys.CLONES_SORT, "name_asc") ?: "name_asc"
+        set(value) = put(SettingsKeys.CLONES_SORT, value)
+
+    /** Installed apps pinned as favorites by package name. */
+    var pinnedApps: Set<String>
+        get() = prefs.getStringSet(SettingsKeys.PINNED_APPS, emptySet()).orEmpty().toSet()
+        set(value) {
+            prefs.edit().putStringSet(SettingsKeys.PINNED_APPS, value).apply()
+            AppLog.debug("Setting ${SettingsKeys.PINNED_APPS} = ${value.size} item(s)")
+        }
+
+    /** Per-clone user notes by clone package name; blank entries are pruned on write. */
+    var cloneNotes: Map<String, String>
+        get() = runCatching {
+            val json = JSONObject(prefs.getString(SettingsKeys.CLONE_NOTES, null) ?: "{}")
+            json.keys().asSequence()
+                .mapNotNull { key -> json.optString(key, "").takeIf { it.isNotBlank() }?.let { key to it } }
+                .toMap()
+        }.getOrDefault(emptyMap())
+        set(value) {
+            val json = JSONObject()
+            value.forEach { (key, note) ->
+                val trimmed = note.trim()
+                if (trimmed.isNotEmpty()) json.put(key, trimmed)
+            }
+            prefs.edit().putString(SettingsKeys.CLONE_NOTES, json.toString()).apply()
+        }
+
     val checkIntervalDays: Long get() = CHECK_INTERVAL_DAYS[checkInterval].toLong()
 
     /** Stores a setting; every change is put on record, so the log shows how the app was set up. */

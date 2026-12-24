@@ -102,7 +102,9 @@ object AppBackup {
         val appMaps = decoded["apps"] as? List<*> ?: emptyList<Any?>()
         for (entry in appMaps) {
             @Suppress("UNCHECKED_CAST")
-            appFromStoredJson(entry as Map<String, Any?>)
+            val map = entry as? Map<String, Any?>
+                ?: throw IllegalArgumentException("Backup Sources list contains an invalid entry")
+            appFromStoredJson(map)
         }
         if (root.has("iconStyles") && root.optJSONObject("iconStyles") == null && !root.isNull("iconStyles")) {
             throw IllegalArgumentException("Backup icon styles are unreadable")

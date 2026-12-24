@@ -285,10 +285,11 @@ class GitHub(hostChanged: Boolean = false) : AppSource("GitHub") {
             if (dateOnly) return@tolerantSort dateCompare(a, b)
             val nameA = tagOf(a)?.toString() ?: ""
             val nameB = tagOf(b)?.toString() ?: ""
-            val stdFormats = formats[a]!!.intersect(formats[b]!!)
+            val stdFormats = formats[a].orEmpty().intersect(formats[b].orEmpty())
             if (sortMethod == "smartname-datefallback" && stdFormats.isEmpty()) return@tolerantSort dateCompare(a, b)
-            if (sortMethod != "name" && stdFormats.isNotEmpty()) {
-                val regex = Regex(stdFormats.sortedByDescending { it.length }.first())
+            val bestFormat = stdFormats.maxByOrNull { it.length }
+            if (sortMethod != "name" && bestFormat != null) {
+                val regex = Regex(bestFormat)
                 val matchA = regex.find(nameA)
                 val matchB = regex.find(nameB)
                 return@tolerantSort if (matchA == null || matchB == null) {

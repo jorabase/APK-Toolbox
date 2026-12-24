@@ -375,4 +375,32 @@
     <string name="sources_partial_clone_update">%2$d 个克隆中有 %1$d 个无法更新</string>
     <string name="clone_custom_icon_removed">已移除自定义图标</string>
     <string name="batch_cancelled_suffix">(已取消)</string>
+
+    <!-- v1.4.0 -->
+    <string name="app_last_used">使用 %1$s</string>
+    <string name="app_last_updated">更新 %1$s</string>
+    <string name="clone_storage_info">存储与使用</string>
+    <string name="sort_title">排序</string>
+    <string name="sort_name_asc">名称 (A–Z)</string>
+    <string name="sort_name_desc">名称 (Z–A)</string>
+    <string name="sort_size_desc">最大 APK 优先</string>
+    <string name="sort_updated_desc">最近更新</string>
+    <string name="sort_last_used_desc">最近使用</string>
+    <string name="sources_share_export">导入/导出</string>
+    <string name="sources_share_json">分享来源 JSON</string>
+    <string name="sources_save_json">保存来源 JSON 文件</string>
+    <string name="sources_import_json">导入来源 JSON</string>
+    <string name="clone_note">分身备注</string>
+    <string name="clone_note_hint">为此分身添加备注（账号、用途等）</string>
+    <string name="clone_note_saved">分身备注已保存</string>
+    <string name="clone_note_cleared">分身备注已清除</string>
+    <string name="app_pin">置顶</string>
+    <string name="app_unpin">取消置顶</string>
+    <string name="app_open">打开应用</string>
+    <string name="app_system_info">应用信息（系统）</string>
+    <string name="app_copy_package">复制包名</string>
+    <string name="app_no_launcher">此应用没有可打开的启动界面</string>
+    <string name="copied_to_clipboard">已复制：%1$s</string>
+    <string name="stats_title">统计</string>
+    <string name="stats_body">已安装应用：%1$d\n分身数量：%2$d\n待更新分身：%3$d\n已置顶应用：%4$d\nAPK 总大小：%5$s\n分身 APK 大小：%6$s</string>
 </resources>

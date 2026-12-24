@@ -149,7 +149,10 @@ class TelegramChannel : AppSource("TelegramChannel") {
         var newest = newestOf(found.files)
         // The search may miss a release that was only just posted, so the top is looked at as well.
         val top = gateway.channel(channel, if (newest == null) SCAN_LIMIT else TOP_LIMIT)
-        newestOf(top.files)?.let { fromTop -> if (newest == null || fromTop.date > newest!!.date) newest = fromTop }
+        newestOf(top.files)?.let { fromTop ->
+            val current = newest
+            if (current == null || fromTop.date > current.date) newest = fromTop
+        }
         AppLog.debug("Telegram: $channel, '$kind': ${found.files.size} file(s) by name, newest ${newest?.name ?: "none"}")
         if (newest == null) {
             // A kind once chosen and now posted no more. Not a failure to check: a thrown

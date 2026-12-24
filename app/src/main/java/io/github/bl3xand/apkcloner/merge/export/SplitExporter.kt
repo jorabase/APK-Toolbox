@@ -25,20 +25,29 @@ class SplitExporter(private val context: Context) {
             // APKs are compressed already; deflating them again only costs time.
             zip.setLevel(0)
             var total = 0L
-            for ((entry, file) in files) {
-                zip.putNextEntry(ZipEntry(entry.name.substringAfterLast('/')))
+            val usedNames = HashSet<String>()
+            for ((index, pair) in files.withIndex()) {
+                val (entry, file) = pair
+                val rawName = entry.name.substringAfterLast('/').ifBlank { "split_$index.apk" }
+                val entryName = if (usedNames.add(rawName)) rawName else "${index}_$rawName"
+                usedNames.add(entryName)
+                zip.putNextEntry(ZipEntry(entryName))
                 file.inputStream().use { total += it.copyTo(zip, 1 shl 16) }
                 zip.closeEntry()
             }
 
             source.appInfo?.loadIcon(context.packageManager)?.let { icon ->
-                val size = icon.intrinsicWidth.takeIf { it > 0 } ?: ICON_FALLBACK_SIZE
+                val size = (icon.intrinsicWidth.takeIf { it > 0 } ?: ICON_FALLBACK_SIZE).coerceIn(1, ICON_MAX_SIZE)
                 val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-                icon.setBounds(0, 0, size, size)
-                icon.draw(Canvas(bitmap))
-                zip.putNextEntry(ZipEntry("icon.png"))
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, zip)
-                zip.closeEntry()
+                try {
+                    icon.setBounds(0, 0, size, size)
+                    icon.draw(Canvas(bitmap))
+                    zip.putNextEntry(ZipEntry("icon.png"))
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, zip)
+                    zip.closeEntry()
+                } finally {
+                    bitmap.recycle()
+                }
             }
 
             val info = source.packageName?.let {
@@ -66,5 +75,6 @@ class SplitExporter(private val context: Context) {
 
     private companion object {
         const val ICON_FALLBACK_SIZE = 192
+        const val ICON_MAX_SIZE = 512
     }
 }

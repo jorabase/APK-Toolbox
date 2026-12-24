@@ -84,7 +84,7 @@ class SettingsSheet : BottomSheetDialogFragment() {
         val saved = runCatching {
             // The whole ring log, written on the app-log writer thread (AppLog.writeRingLogTo):
             // the copy never blocks the UI thread and a full history never sits in memory.
-            requireContext().contentResolver.openOutputStream(uri, "wt")!!.use { AppLog.writeRingLogTo(it) }
+            (requireContext().contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open destination file")).use { AppLog.writeRingLogTo(it) }
         }
         saved.onFailure { AppLog.error("Saving the log failed", it) }
         Messages.show(getString(if (saved.isSuccess) R.string.status_saved else R.string.save_failed, saved.exceptionOrNull()?.message.orEmpty()))
@@ -93,7 +93,7 @@ class SettingsSheet : BottomSheetDialogFragment() {
     private val importKeyFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) askPassword(R.string.key_import, withAlias = true) { password, alias ->
             keyAction(R.string.key_imported) {
-                requireContext().contentResolver.openInputStream(uri)!!.use { keys.import(it, password, alias) }
+                (requireContext().contentResolver.openInputStream(uri) ?: error("Cannot open key file")).use { keys.import(it, password, alias) }
             }
         }
     }
@@ -104,7 +104,7 @@ class SettingsSheet : BottomSheetDialogFragment() {
         val password = exportPassword
         exportPassword = null
         if (uri != null && password != null) keyAction(R.string.key_exported) {
-            requireContext().contentResolver.openOutputStream(uri, "wt")!!.use { keys.export(it, password) }
+            (requireContext().contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open destination file")).use { keys.export(it, password) }
         }
     }
 

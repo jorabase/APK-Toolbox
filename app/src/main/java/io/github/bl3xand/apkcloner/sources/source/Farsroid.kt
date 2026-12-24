@@ -59,7 +59,7 @@ class Farsroid : AppSource("Farsroid") {
             if (content.isNullOrEmpty()) throw NoApkError()
             var apkLinks = grabLinksCommon(
                 content, res2.requestUrl, LinkedHashMap(additionalSettings).also { it["skipSort"] = true },
-            ).map { NamedUrl(Url.parse(it.url).pathSegments.last(), it.url) }
+            ).map { NamedUrl(Url.parse(it.url).pathSegments.lastOrNull().orEmpty(), it.url) }
             apkLinks = ApkFilter.filterApks(
                 apkLinks,
                 additionalSettings["apkFilterRegEx"] as? String,
@@ -70,7 +70,9 @@ class Farsroid : AppSource("Farsroid") {
                 apkLinks = ApkFilter.filterApksByArch(apkLinks, SourceEnv.platform.supportedAbis)
                 if (apkLinks.isEmpty()) throw notForProcessor()
             }
-            if (additionalSettings["useFirstApkOfVersion"] == true) apkLinks = listOf(apkLinks.first())
+            if (additionalSettings["useFirstApkOfVersion"] == true) {
+                apkLinks = apkLinks.firstOrNull()?.let(::listOf) ?: throw NoApkError()
+            }
             if (additionalSettings["releaseTitleAsVersion"] == true) {
                 if (apkLinks.size != 1) throw NoVersionError()
                 version = apkLinks.single().name

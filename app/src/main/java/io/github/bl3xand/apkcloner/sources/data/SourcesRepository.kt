@@ -375,7 +375,7 @@ class SourcesRepository private constructor(private val context: Context) {
         var app = settleClone(appIn)
         // Not when the app has just been told to live under another package.
         val canReuse = reuseInstalledInfo && existing != null && existing.app.devicePackage == app.devicePackage
-        val info = if (canReuse) existing!!.installedInfo else installedInfo(app.devicePackage)
+        val info = if (canReuse) existing?.installedInfo else installedInfo(app.devicePackage)
         if (!canReuse && info != null) {
             // The name the system shows wins over the one the source reports.
             info.applicationInfo?.loadLabel(packageManager)?.toString()?.let { app = app.copy(name = it) }

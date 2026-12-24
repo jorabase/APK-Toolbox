@@ -154,8 +154,9 @@ object SourceRegistry {
         // would otherwise install a release that is still too young.
         if (currentApp == null && !trackOnly) {
             val minAgeDays = effectiveMinUpdateAgeDays(additionalSettings)
-            if (isReleaseTooYoung(apk.releaseDate, minAgeDays)) {
-                throw MinUpdateAgeError(apk.releaseDate!!, minAgeDays).also { it.url = standardUrl }
+            val releaseDate = apk.releaseDate
+            if (releaseDate != null && isReleaseTooYoung(releaseDate, minAgeDays)) {
+                throw MinUpdateAgeError(releaseDate, minAgeDays).also { it.url = standardUrl }
             }
         }
 
@@ -166,8 +167,9 @@ object SourceRegistry {
                 apk.version,
             )?.let { apk = apk.copy(version = it) }
         }
-        if (additionalSettings[SettingKeys.RELEASE_DATE_AS_VERSION] == true && apk.releaseDate != null) {
-            apk = apk.copy(version = TrackedApp.toMicros(apk.releaseDate!!).toString())
+        val releaseDateForVersion = apk.releaseDate
+        if (additionalSettings[SettingKeys.RELEASE_DATE_AS_VERSION] == true && releaseDateForVersion != null) {
+            apk = apk.copy(version = TrackedApp.toMicros(releaseDateForVersion).toString())
         }
         apk = apk.copy(
             apkUrls = ApkFilter.filterApks(

@@ -380,4 +380,32 @@
     <string name="sources_partial_clone_update">Не вдалося оновити %1$d з %2$d клонів</string>
     <string name="clone_custom_icon_removed">Власну іконку видалено</string>
     <string name="batch_cancelled_suffix">(скасовано)</string>
+
+    <!-- v1.4.0 -->
+    <string name="app_last_used">Використано %1$s</string>
+    <string name="app_last_updated">Оновлено %1$s</string>
+    <string name="clone_storage_info">Пам\'ять і активність</string>
+    <string name="sort_title">Сортування</string>
+    <string name="sort_name_asc">Назва (А–Я / A–Z)</string>
+    <string name="sort_name_desc">Назва (Я–А / Z–A)</string>
+    <string name="sort_size_desc">Спочатку великі APK</string>
+    <string name="sort_updated_desc">Нещодавно оновлені</string>
+    <string name="sort_last_used_desc">Нещодавно відкриті</string>
+    <string name="sources_share_export">Імпорт/Експорт</string>
+    <string name="sources_share_json">Поділитися JSON джерел</string>
+    <string name="sources_save_json">Зберегти JSON джерел</string>
+    <string name="sources_import_json">Імпортувати JSON джерел</string>
+    <string name="clone_note">Нотатка клона</string>
+    <string name="clone_note_hint">Додайте нотатку (акаунт, призначення тощо)</string>
+    <string name="clone_note_saved">Нотатку клона збережено</string>
+    <string name="clone_note_cleared">Нотатку клона видалено</string>
+    <string name="app_pin">Закріпити вгорі</string>
+    <string name="app_unpin">Відкріпити</string>
+    <string name="app_open">Відкрити застосунок</string>
+    <string name="app_system_info">Про застосунок (система)</string>
+    <string name="app_copy_package">Копіювати назву пакета</string>
+    <string name="app_no_launcher">Цей застосунок не має екрана запуску</string>
+    <string name="copied_to_clipboard">Скопійовано: %1$s</string>
+    <string name="stats_title">Статистика</string>
+    <string name="stats_body">Встановлено застосунків: %1$d\nКлонів: %2$d\nЗастарілих клонів: %3$d\nЗакріплено: %4$d\nЗагальний розмір APK: %5$s\nРозмір APK клонів: %6$s</string>
 </resources>

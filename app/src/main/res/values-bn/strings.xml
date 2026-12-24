@@ -377,4 +377,32 @@
     <string name="sources_partial_clone_update">%2$dটি ক্লোনের মধ্যে %1$dটি আপডেট করা যায়নি</string>
     <string name="clone_custom_icon_removed">কাস্টম আইকন সরানো হয়েছে</string>
     <string name="batch_cancelled_suffix">(বাতিল)</string>
+
+    <!-- v1.4.0 -->
+    <string name="app_last_used">ব্যবহৃত %1$s</string>
+    <string name="app_last_updated">হালনাগাদ %1$s</string>
+    <string name="clone_storage_info">স্টোরেজ ও ব্যবহার</string>
+    <string name="sort_title">সাজান</string>
+    <string name="sort_name_asc">নাম (ক–হ / A–Z)</string>
+    <string name="sort_name_desc">নাম (হ–ক / Z–A)</string>
+    <string name="sort_size_desc">বড় APK আগে</string>
+    <string name="sort_updated_desc">সর্বশেষ হালনাগাদ</string>
+    <string name="sort_last_used_desc">সর্বশেষ ব্যবহৃত</string>
+    <string name="sources_share_export">ইম্পোর্ট/এক্সপোর্ট</string>
+    <string name="sources_share_json">সোর্স JSON শেয়ার করুন</string>
+    <string name="sources_save_json">সোর্স JSON ফাইলে সংরক্ষণ করুন</string>
+    <string name="sources_import_json">সোর্স JSON ইম্পোর্ট করুন</string>
+    <string name="clone_note">ক্লোন নোট</string>
+    <string name="clone_note_hint">এই ক্লোনের জন্য নোট লিখুন (অ্যাকাউন্ট, উদ্দেশ্য ইত্যাদি)</string>
+    <string name="clone_note_saved">ক্লোন নোট সংরক্ষিত হয়েছে</string>
+    <string name="clone_note_cleared">ক্লোন নোট মুছে ফেলা হয়েছে</string>
+    <string name="app_pin">উপরে পিন করুন</string>
+    <string name="app_unpin">আনপিন করুন</string>
+    <string name="app_open">অ্যাপ খুলুন</string>
+    <string name="app_system_info">সিস্টেম অ্যাপ তথ্য</string>
+    <string name="app_copy_package">প্যাকেজ নাম কপি করুন</string>
+    <string name="app_no_launcher">এই অ্যাপটির খোলার মতো কোনো লঞ্চার স্ক্রিন নেই</string>
+    <string name="copied_to_clipboard">কপি হয়েছে: %1$s</string>
+    <string name="stats_title">পরিসংখ্যান</string>
+    <string name="stats_body">ইনস্টল করা অ্যাপ: %1$d\nক্লোন: %2$d\nপুরোনো ক্লোন: %3$d\nপিন করা অ্যাপ: %4$d\nমোট APK আকার: %5$s\nক্লোন APK আকার: %6$s</string>
 </resources>

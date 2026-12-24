@@ -38,7 +38,7 @@ class SplitMerger(private val cloner: ApkCloner) {
         // table's size. Past what the heap can hold it would not fail cleanly but take the whole
         // app down, so it is refused up front.
         val tableBytes = files.sumOf { file ->
-            ZipFile(file).use { it.getEntry(RESOURCE_TABLE)?.size ?: 0L }
+            ZipFile(file).use { it.getEntry(RESOURCE_TABLE)?.size?.coerceAtLeast(0L) ?: 0L }
         }
         val runtime = Runtime.getRuntime()
         val available = runtime.maxMemory() - (runtime.totalMemory() - runtime.freeMemory()) - HEAP_RESERVE_BYTES

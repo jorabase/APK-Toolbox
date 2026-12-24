@@ -23,7 +23,12 @@ import io.github.bl3xand.apkcloner.settings.AppSettings
 import io.github.bl3xand.apkcloner.sources.data.SourcesRepository
 import io.github.bl3xand.apkcloner.ui.apps.ApkOutput
 import io.github.bl3xand.apkcloner.ui.apps.CloneController
+import io.github.bl3xand.apkcloner.data.AppLibrarySummary
+import io.github.bl3xand.apkcloner.data.AppStats
+import io.github.bl3xand.apkcloner.ui.apps.AppSort
 import io.github.bl3xand.apkcloner.ui.apps.ClonesFilter
+import io.github.bl3xand.apkcloner.ui.apps.sortApps
+import io.github.bl3xand.apkcloner.ui.apps.sortClones
 import io.github.bl3xand.apkcloner.merge.SplitLoader
 import io.github.bl3xand.apkcloner.merge.SplitMerger
 import io.github.bl3xand.apkcloner.ui.split.SplitController
@@ -55,6 +60,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var allClones: List<CloneInfo> = emptyList()
     private var query = ""
     private var showSystem = false
+    var appsSort: AppSort = AppSort.fromKey(AppSettings(application).appsSort)
+        private set
+    var clonesSort: AppSort = AppSort.fromKey(AppSettings(application).clonesSort)
+        private set
 
     private var loaded = false
 
@@ -166,6 +175,40 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         showSystem = show
         publishApps()
     }
+
+    fun setAppsSort(sort: AppSort) {
+        appsSort = sort
+        AppSettings(getApplication()).appsSort = sort.key
+        publishApps()
+    }
+
+    fun setClonesSort(sort: AppSort) {
+        clonesSort = sort
+        AppSettings(getApplication()).clonesSort = sort.key
+        publishApps()
+    }
+
+    fun togglePinApp(packageName: String) {
+        val settings = AppSettings(getApplication())
+        val current = settings.pinnedApps
+        val pinnedNow = packageName !in current
+        settings.pinnedApps = if (pinnedNow) current + packageName else current - packageName
+        allApps = allApps.map { if (it.packageName == packageName) it.withPinned(pinnedNow) else it }
+        allClones = allClones.map { if (it.app.packageName == packageName) it.withPinned(pinnedNow) else it }
+        publishApps()
+    }
+
+    fun setCloneNote(clone: CloneInfo, note: String) {
+        val trimmed = note.trim()
+        val settings = AppSettings(getApplication())
+        val updated = settings.cloneNotes.toMutableMap()
+        if (trimmed.isEmpty()) updated.remove(clone.app.packageName) else updated[clone.app.packageName] = trimmed
+        settings.cloneNotes = updated
+        allClones = allClones.map { if (it.app.packageName == clone.app.packageName) it.withNote(trimmed) else it }
+        publishApps()
+    }
+
+    fun librarySummary(): AppLibrarySummary = AppStats.summarize(allApps, allClones)
 
     fun updateClone(clone: CloneInfo) = updateClones(listOf(clone))
 
@@ -303,9 +346,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     rebuildPercent = percent
                     _uiState.update { it.copy(rebuildPercent = percent) }
                 })
-                // Persist icon/style and confirm restore only when the installer really succeeded.
+                // Persist icon/style/note and confirm restore only when the installer really succeeded.
                 if (installed) {
                     CloneBackup.saveIcon(getApplication(), backup)
+                    if (backup.note.isNotBlank()) {
+                        val settings = AppSettings(getApplication())
+                        settings.cloneNotes = settings.cloneNotes.toMutableMap().apply {
+                            put(backup.clonePackage, backup.note)
+                        }
+                    }
                     _events.tryEmit(MainEvent.Message(R.string.clone_restore_done, backup.label))
                 }
             } catch (e: Exception) {
@@ -635,13 +684,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun publishApps() {
-        fun matches(app: ApkSource) =
+        fun matchesApp(app: ApkSource) =
             query.isEmpty() || app.label.contains(query, true) || app.packageName.contains(query, true)
+        fun matchesClone(clone: CloneInfo) =
+            matchesApp(clone.app) ||
+                clone.originalPackage.contains(query, true) ||
+                clone.note.contains(query, true)
+        val filteredApps = sortApps(allApps.filter { (showSystem || !it.isSystem) && matchesApp(it) }, appsSort)
+        val filteredSplits = sortApps(allApps.filter { it.apkPaths.size > 1 && (showSystem || !it.isSystem) && matchesApp(it) }, appsSort)
+        val filteredClones = sortClones(allClones.filter { matchesClone(it) && clonesFilter.matches(it) }, clonesSort)
         _uiState.update { state ->
             state.copy(
-                apps = allApps.filter { (showSystem || !it.isSystem) && matches(it) },
-                splitApps = allApps.filter { it.apkPaths.size > 1 && (showSystem || !it.isSystem) && matches(it) },
-                clones = allClones.filter { matches(it.app) && clonesFilter.matches(it) },
+                apps = filteredApps,
+                splitApps = filteredSplits,
+                clones = filteredClones,
                 outdatedClones = allClones.count { it.updateAvailable },
             )
         }

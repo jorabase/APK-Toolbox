@@ -41,7 +41,8 @@ class SplitLoader(private val context: Context) {
             val baseName = pickBase(bundleEntries.map { it.name to it.size })
             val preview = File(workDir, "base-preview.apk")
             ZipFile(bundle).use { zip ->
-                zip.getInputStream(zip.getEntry(baseName)).use { input -> preview.outputStream().use { input.copyTo(it) } }
+                val entry = zip.getEntry(baseName) ?: throw NotSplitException()
+                zip.getInputStream(entry).use { input -> preview.outputStream().use { input.copyTo(it) } }
             }
             return describe(
                 preview, bundleEntries, baseName, bundle,
@@ -54,14 +55,15 @@ class SplitLoader(private val context: Context) {
         if (apks.isEmpty() || (apks.size < 2 && !allowSingleApk)) throw NotSplitException()
         val entries = apks.map { SplitEntry(it.name.substringAfter('-'), it.length(), it) }
         val baseName = pickBase(entries.map { it.name to it.size })
-        return describe(entries.first { it.name == baseName }.file!!, entries, baseName, bundle = null, fallbackLabel = baseName)
+        val baseFile = entries.firstOrNull { it.name == baseName }?.file ?: throw NotSplitException()
+        return describe(baseFile, entries, baseName, bundle = null, fallbackLabel = baseName)
     }
 
     private fun entriesOf(file: File, extension: String): List<SplitEntry> = runCatching {
         ZipFile(file).use { zip ->
             zip.entries().asSequence()
                 .filter { !it.isDirectory && it.name.endsWith(extension, ignoreCase = true) }
-                .map { SplitEntry(it.name, it.size, file = null) }
+                .map { SplitEntry(it.name, it.size.coerceAtLeast(0L), file = null) }
                 .toList()
         }
     }.getOrDefault(emptyList())

@@ -15,6 +15,7 @@ import io.github.bl3xand.apkcloner.data.CloneInfo
 import io.github.bl3xand.apkcloner.databinding.ItemAppBinding
 import io.github.bl3xand.apkcloner.sources.data.SourcesRepository
 import io.github.bl3xand.apkcloner.ui.IconLoader
+import io.github.bl3xand.apkcloner.ui.apps.AppActions
 import io.github.bl3xand.apkcloner.ui.dp
 import io.github.bl3xand.apkcloner.ui.themeColor
 import kotlinx.coroutines.Job
@@ -52,28 +53,33 @@ class CloneAdapter(
         val binding = holder.binding
         val context = binding.root.context
 
-        binding.textLabel.text = clone.app.label
+        binding.textLabel.text = if (clone.app.isPinned) "★ ${clone.app.label}" else clone.app.label
         // The same lines as a tracked app: the name, the package, the version - with the one it
         // can be updated to when there is one - and a note, which here says where updates come from.
         binding.textPackage.text = clone.app.packageName
         val version = clone.app.versionName.orEmpty()
         val newer = clone.tracked?.app?.latestVersion ?: clone.original?.versionName.orEmpty()
-        binding.textStatus.text = when {
+        val baseStatus = when {
             clone.frozen -> context.getString(R.string.version_no_updates, version)
             // The arrow line is a left-to-right run inside a possibly right-to-left locale.
             clone.updateAvailable -> "‪$version → $newer‬"
             else -> version
         }
+        val storageMeta = AppActions.formatStorageMeta(context, clone.app)
+        binding.textStatus.text = if (storageMeta != null) "$baseStatus · $storageMeta" else baseStatus
         binding.textStatus.setTextColor(
             context.themeColor(if (clone.wantsUpdate) AppCompatR.attr.colorPrimary else MaterialR.attr.colorOnSurfaceVariant),
         )
         binding.textNote.isVisible = true
-        binding.textNote.text = when {
+        val originText = when {
             clone.tracked != null -> context.getString(R.string.clone_from_source, clone.tracked.sourceName())
             clone.original != null -> context.getString(R.string.clone_from_original)
             // Nothing to rebuild it from: it stays at this version.
             else -> context.getString(R.string.clone_no_updates)
         }
+        val notePreview = clone.note.lineSequence().firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+            ?.let { if (it.length > 48) it.take(47) + "…" else it }
+        binding.textNote.text = if (notePreview != null) "$originText · $notePreview" else originText
         binding.textNote.setTextColor(
             context.themeColor(if (clone.canRebuild) MaterialR.attr.colorOnSurfaceVariant else AppCompatR.attr.colorError),
         )
@@ -105,6 +111,10 @@ class CloneAdapter(
         override fun areItemsTheSame(old: CloneInfo, new: CloneInfo) = old.app.packageName == new.app.packageName
         override fun areContentsTheSame(old: CloneInfo, new: CloneInfo) =
             old.app.label == new.app.label && old.app.versionCode == new.app.versionCode &&
-                old.original?.versionCode == new.original?.versionCode && old.tracked?.app == new.tracked?.app && old.frozen == new.frozen && old.categories == new.categories
+                old.original?.versionCode == new.original?.versionCode && old.tracked?.app == new.tracked?.app &&
+                old.frozen == new.frozen && old.categories == new.categories &&
+                old.app.apkSizeBytes == new.app.apkSizeBytes && old.app.lastUpdateTime == new.app.lastUpdateTime &&
+                old.app.lastUsedTime == new.app.lastUsedTime && old.app.isPinned == new.app.isPinned &&
+                old.note == new.note
     }
 }

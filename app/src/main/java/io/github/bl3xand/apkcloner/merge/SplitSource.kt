@@ -36,7 +36,8 @@ class SplitSource(
                 val target = File(obbRoot, relative)
                 check(target.canonicalPath.startsWith(obbRoot.canonicalPath + File.separator)) { "Bad OBB path ${entry.name}" }
                 target.parentFile?.mkdirs()
-                zip.getInputStream(zip.getEntry(entry.name)).use { input ->
+                val zipEntry = zip.getEntry(entry.name) ?: error("Missing OBB entry ${entry.name}")
+                zip.getInputStream(zipEntry).use { input ->
                     target.outputStream().use { input.copyTo(it, 1 shl 16) }
                 }
             }
@@ -46,14 +47,15 @@ class SplitSource(
     fun materialize(selected: Set<String>, directory: File): List<Pair<SplitEntry, File>> {
         val chosen = entries.filter { it.name == baseName || it.name in selected }
             .sortedByDescending { it.name == baseName }
-        val archive = bundle ?: return chosen.map { it to it.file!! }
+        val archive = bundle ?: return chosen.map { it to (it.file ?: error("Missing split file ${it.name}")) }
         directory.deleteRecursively()
         check(directory.mkdirs()) { "Cannot create $directory" }
         return ZipFile(archive).use { zip ->
             chosen.mapIndexed { index, entry ->
                 // Entry names come from the archive, so they are not used as paths.
                 val target = File(directory, "$index.apk")
-                zip.getInputStream(zip.getEntry(entry.name)).use { input ->
+                val zipEntry = zip.getEntry(entry.name) ?: error("Missing split entry ${entry.name}")
+                zip.getInputStream(zipEntry).use { input ->
                     target.outputStream().use { input.copyTo(it, 1 shl 16) }
                 }
                 entry to target

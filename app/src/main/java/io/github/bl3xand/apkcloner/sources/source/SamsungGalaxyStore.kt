@@ -67,7 +67,7 @@ class SamsungGalaxyStore : AppSource("SamsungGalaxyStore") {
         )
 
     override fun getLatestAPKDetails(standardUrl: String, additionalSettings: Map<String, Any?>): ApkDetails {
-        val packageName = packageFromUrl(Url.parse(standardUrl))!!
+        val packageName = packageFromUrl(Url.parse(standardUrl)) ?: throw NoReleasesError()
         val deviceId = additionalSettings["deviceId"]?.toString()?.takeIf { it.isNotEmpty() } ?: "SM-S948B"
         val csc = additionalSettings["csc"]?.toString()?.takeIf { it.isNotEmpty() } ?: "DBT"
         val vasUrl = Url.parse("https://vas.samsungapps.com/stub/stubDownload.as").withQueryParameters(

@@ -374,4 +374,32 @@
     <string name="sources_partial_clone_update">%2$d 個中 %1$d 個のクローンを更新できませんでした</string>
     <string name="clone_custom_icon_removed">カスタムアイコンを削除しました</string>
     <string name="batch_cancelled_suffix">(キャンセル)</string>
+
+    <!-- v1.4.0 -->
+    <string name="app_last_used">使用: %1$s</string>
+    <string name="app_last_updated">更新: %1$s</string>
+    <string name="clone_storage_info">ストレージと利用状況</string>
+    <string name="sort_title">並び替え</string>
+    <string name="sort_name_asc">名前 (A–Z)</string>
+    <string name="sort_name_desc">名前 (Z–A)</string>
+    <string name="sort_size_desc">APKサイズが大きい順</string>
+    <string name="sort_updated_desc">最近更新された順</string>
+    <string name="sort_last_used_desc">最近使用された順</string>
+    <string name="sources_share_export">インポート/エクスポート</string>
+    <string name="sources_share_json">ソースJSONを共有</string>
+    <string name="sources_save_json">ソースJSONをファイルに保存</string>
+    <string name="sources_import_json">ソースJSONをインポート</string>
+    <string name="clone_note">クローンメモ</string>
+    <string name="clone_note_hint">このクローンのメモを入力（アカウント、用途など）</string>
+    <string name="clone_note_saved">クローンメモを保存しました</string>
+    <string name="clone_note_cleared">クローンメモを削除しました</string>
+    <string name="app_pin">先頭に固定</string>
+    <string name="app_unpin">固定を解除</string>
+    <string name="app_open">アプリを開く</string>
+    <string name="app_system_info">アプリ情報（システム）</string>
+    <string name="app_copy_package">パッケージ名をコピー</string>
+    <string name="app_no_launcher">このアプリには起動できる画面がありません</string>
+    <string name="copied_to_clipboard">コピーしました: %1$s</string>
+    <string name="stats_title">統計</string>
+    <string name="stats_body">インストール済みアプリ: %1$d\nクローン: %2$d\n古いクローン: %3$d\n固定アプリ: %4$d\n合計APKサイズ: %5$s\nクローンAPKサイズ: %6$s</string>
 </resources>

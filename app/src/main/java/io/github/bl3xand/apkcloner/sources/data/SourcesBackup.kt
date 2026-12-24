@@ -80,10 +80,12 @@ class SourcesBackup(private val context: Context, private val repo: SourcesRepos
                 @Suppress("UNCHECKED_CAST")
                 importedSettings = decoded["settings"] as? Map<String, Any?>
             } else {
-                appMaps = decoded as List<*>
+                appMaps = decoded as? List<*> ?: throw SourceError("Export file must be an object or array")
             }
             @Suppress("UNCHECKED_CAST")
-            imported = appMaps.map { appFromStoredJson(it as Map<String, Any?>) }
+            imported = appMaps.mapNotNull { entry ->
+                (entry as? Map<String, Any?>)?.let(::appFromStoredJson)
+            }
         } catch (e: Exception) {
             throw SourceError("${Tr.get("failedToImport")}: ${errorText(e)}")
         }
@@ -96,7 +98,7 @@ class SourcesBackup(private val context: Context, private val repo: SourcesRepos
                 when (value) {
                     is Boolean -> editor.putBoolean(key, value)
                     is Int -> editor.putInt(key, value)
-                    is Long -> editor.putInt(key, value.toInt())
+                    is Long -> editor.putLong(key, value)
                     is Double -> editor.putFloat(key, value.toFloat())
                     is List<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
                     is String -> editor.putString(key, value)

@@ -17,6 +17,7 @@ object ApkInstaller {
      * confirmation, it is offered as a notification instead of being launched directly.
      */
     fun install(context: Context, apks: List<File>, background: Boolean = false, label: String = ""): Int {
+        require(apks.isNotEmpty()) { "No APK files to install" }
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         // Lets the system skip the confirmation when updating a clone this app installed itself.
@@ -29,29 +30,35 @@ object ApkInstaller {
             "System installer: session $sessionId opened for ${label.ifBlank { apks.firstOrNull()?.name ?: "?" }} " +
                 "(${apks.size} file(s), ${apks.sumOf { it.length() } / 1_048_576} MB, ${if (background) "background" else "foreground"})"
         )
-        installer.openSession(sessionId).use { session ->
-            try {
-                for (apk in apks) {
-                    session.openWrite(apk.name, 0, apk.length()).use { out ->
+        try {
+            installer.openSession(sessionId).use { session ->
+                val usedNames = HashSet<String>()
+                for ((index, apk) in apks.withIndex()) {
+                    val baseName = apk.name.ifBlank { "split_$index.apk" }
+                    val writeName = if (usedNames.add(baseName)) baseName else "${index}_$baseName"
+                    usedNames.add(writeName)
+                    session.openWrite(writeName, 0, apk.length()).use { out ->
                         apk.inputStream().use { it.copyTo(out, 1 shl 16) }
                         session.fsync(out)
                     }
                 }
-            } catch (e: Exception) {
-                // A half-staged session would only block the same package's next install.
-                AppLog.errorWithStack("System installer: staging session $sessionId failed", e)
-                runCatching { session.abandon() }
-                throw e
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+                val callback = PendingIntent.getBroadcast(
+                    context,
+                    sessionId,
+                    Intent(context, InstallReceiver::class.java)
+                        .putExtra(InstallReceiver.EXTRA_BACKGROUND, background)
+                        .putExtra(InstallReceiver.EXTRA_LABEL, label),
+                    flags,
+                )
+                session.commit(callback.intentSender)
             }
-            val callback = PendingIntent.getBroadcast(
-                context,
-                sessionId,
-                Intent(context, InstallReceiver::class.java)
-                    .putExtra(InstallReceiver.EXTRA_BACKGROUND, background)
-                    .putExtra(InstallReceiver.EXTRA_LABEL, label),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
-            )
-            session.commit(callback.intentSender)
+        } catch (e: Exception) {
+            // A half-staged or uncommitted session would block the next install for the same package.
+            AppLog.errorWithStack("System installer: staging session $sessionId failed", e)
+            runCatching { installer.abandonSession(sessionId) }
+            throw e
         }
         return sessionId
     }

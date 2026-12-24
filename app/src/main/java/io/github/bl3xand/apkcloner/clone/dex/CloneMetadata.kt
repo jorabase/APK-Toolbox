@@ -33,6 +33,8 @@ class CloneMetadata(
 ) {
     /** The picked patches the last build could not apply, or empty when all of them took. */
     val patchesNotApplied: Set<String>
-        get() = if (patchesApplied == null || patchesApplied.containsAll(patches)) emptySet()
-        else patches - patchesApplied!!
+        get() {
+            val applied = patchesApplied ?: return emptySet()
+            return if (applied.containsAll(patches)) emptySet() else patches - applied
+        }
 }

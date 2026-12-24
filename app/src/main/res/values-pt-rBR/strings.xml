@@ -378,4 +378,32 @@
     <string name="sources_partial_clone_update">Não foi possível atualizar %1$d de %2$d clones</string>
     <string name="clone_custom_icon_removed">Ícone personalizado removido</string>
     <string name="batch_cancelled_suffix">(cancelado)</string>
+
+    <!-- v1.4.0 -->
+    <string name="app_last_used">Usado %1$s</string>
+    <string name="app_last_updated">Atualizado %1$s</string>
+    <string name="clone_storage_info">Armazenamento e uso</string>
+    <string name="sort_title">Ordenar</string>
+    <string name="sort_name_asc">Nome (A–Z)</string>
+    <string name="sort_name_desc">Nome (Z–A)</string>
+    <string name="sort_size_desc">Maior APK primeiro</string>
+    <string name="sort_updated_desc">Atualizados recentemente</string>
+    <string name="sort_last_used_desc">Usados recentemente</string>
+    <string name="sources_share_export">Importar/Exportar</string>
+    <string name="sources_share_json">Compartilhar JSON de fontes</string>
+    <string name="sources_save_json">Salvar JSON de fontes</string>
+    <string name="sources_import_json">Importar JSON de fontes</string>
+    <string name="clone_note">Nota do clone</string>
+    <string name="clone_note_hint">Adicione uma nota para este clone (conta, uso, etc.)</string>
+    <string name="clone_note_saved">Nota do clone salva</string>
+    <string name="clone_note_cleared">Nota do clone removida</string>
+    <string name="app_pin">Fixar no topo</string>
+    <string name="app_unpin">Desafixar</string>
+    <string name="app_open">Abrir app</string>
+    <string name="app_system_info">Info do app (sistema)</string>
+    <string name="app_copy_package">Copiar nome do pacote</string>
+    <string name="app_no_launcher">Este app não tem tela inicial para abrir</string>
+    <string name="copied_to_clipboard">Copiado: %1$s</string>
+    <string name="stats_title">Estatísticas</string>
+    <string name="stats_body">Apps instalados: %1$d\nClones: %2$d\nClones desatualizados: %3$d\nApps fixados: %4$d\nTamanho total APK: %5$s\nTamanho APK clones: %6$s</string>
 </resources>

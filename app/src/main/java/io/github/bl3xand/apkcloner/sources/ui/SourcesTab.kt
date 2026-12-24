@@ -315,9 +315,11 @@ class SourcesTab(private val activity: AppCompatActivity, private val binding: A
     }
 
     private fun shareText(text: String) {
-        activity.startActivity(
-            Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null),
-        )
+        runCatching {
+            activity.startActivity(
+                Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null),
+            )
+        }.onFailure { activity.showError(it) }
     }
 
     private fun shareExport(ids: List<String>) {
@@ -330,17 +332,58 @@ class SourcesTab(private val activity: AppCompatActivity, private val binding: A
                     }
                 }
                 val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.sources", file)
-                activity.startActivity(
-                    Intent.createChooser(
-                        Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, uri)
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
-                        null,
-                    ),
-                )
+                runCatching {
+                    activity.startActivity(
+                        Intent.createChooser(
+                            Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, uri)
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                            null,
+                        ),
+                    )
+                }.onFailure { activity.showError(it) }
             } catch (e: Exception) {
                 activity.showError(e)
             }
         }
+    }
+
+    /** Shares all tracked sources as a credentials-stripped JSON file via the system share sheet. */
+    fun shareAllSources() {
+        activity.lifecycleScope.launch {
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    val dir = File(activity.cacheDir, "sources_share").apply { mkdirs() }
+                    val stamp = java.time.Instant.now().toString().take(10)
+                    File(dir, "${io.github.bl3xand.apkcloner.sources.data.SourcesBackup.EXPORT_FILE_PREFIX}-$stamp.json").apply {
+                        writeText(viewModel.repo.backup.generateExportJson(overrideExportSettings = 0).toString(4))
+                    }
+                }
+                val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.sources", file)
+                runCatching {
+                    activity.startActivity(
+                        Intent.createChooser(
+                            Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, uri)
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                            activity.getString(R.string.sources_share_json),
+                        ),
+                    )
+                }.onFailure { activity.showError(it) }
+            } catch (e: Exception) {
+                activity.showError(e)
+            }
+        }
+    }
+
+    /** Quick sheet for sharing, saving, or importing the tracked sources list from the Sources tab. */
+    fun showExportImportSheet(onSaveToFile: () -> Unit, onImportFromFile: () -> Unit) {
+        dialogs.showActions(
+            activity.getString(R.string.sources_share_export),
+            listOf(
+                SheetAction(R.drawable.ic_share, activity.getString(R.string.sources_share_json)) { shareAllSources() },
+                SheetAction(R.drawable.ic_download, activity.getString(R.string.sources_save_json)) { onSaveToFile() },
+                SheetAction(R.drawable.ic_folder, activity.getString(R.string.sources_import_json)) { onImportFromFile() },
+            ),
+        )
     }
 
     /**

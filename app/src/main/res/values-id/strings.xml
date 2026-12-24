@@ -374,4 +374,32 @@
     <string name="sources_partial_clone_update">%1$d dari %2$d klon tidak dapat diperbarui</string>
     <string name="clone_custom_icon_removed">Ikon kustom dihapus</string>
     <string name="batch_cancelled_suffix">(dibatalkan)</string>
+
+    <!-- v1.4.0 -->
+    <string name="app_last_used">Dipakai %1$s</string>
+    <string name="app_last_updated">Diperbarui %1$s</string>
+    <string name="clone_storage_info">Penyimpanan &amp; aktivitas</string>
+    <string name="sort_title">Urutkan</string>
+    <string name="sort_name_asc">Nama (A–Z)</string>
+    <string name="sort_name_desc">Nama (Z–A)</string>
+    <string name="sort_size_desc">APK terbesar dahulu</string>
+    <string name="sort_updated_desc">Baru diperbarui</string>
+    <string name="sort_last_used_desc">Baru dipakai</string>
+    <string name="sources_share_export">Impor/Ekspor</string>
+    <string name="sources_share_json">Bagikan JSON sumber</string>
+    <string name="sources_save_json">Simpan JSON sumber ke file</string>
+    <string name="sources_import_json">Impor JSON sumber</string>
+    <string name="clone_note">Catatan klon</string>
+    <string name="clone_note_hint">Tambahkan catatan untuk klon ini (akun, tujuan, dll.)</string>
+    <string name="clone_note_saved">Catatan klon disimpan</string>
+    <string name="clone_note_cleared">Catatan klon dihapus</string>
+    <string name="app_pin">Sematkan di atas</string>
+    <string name="app_unpin">Lepas sematan</string>
+    <string name="app_open">Buka aplikasi</string>
+    <string name="app_system_info">Info aplikasi (sistem)</string>
+    <string name="app_copy_package">Salin nama paket</string>
+    <string name="app_no_launcher">Aplikasi ini tidak memiliki layar peluncur</string>
+    <string name="copied_to_clipboard">Disalin: %1$s</string>
+    <string name="stats_title">Statistik</string>
+    <string name="stats_body">Aplikasi terpasang: %1$d\nKlon: %2$d\nKlon usang: %3$d\nAplikasi disematkan: %4$d\nTotal ukuran APK: %5$s\nUkuran APK klon: %6$s</string>
 </resources>

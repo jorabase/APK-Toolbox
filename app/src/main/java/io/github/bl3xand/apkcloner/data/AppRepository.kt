@@ -33,21 +33,33 @@ class AppRepository(private val context: Context, private val cloner: ApkCloner)
         val asClones = sourcesRepository?.let { runCatching { it.installedAsClones() }.getOrDefault(emptyMap()) } ?: emptyMap()
         val trackedByPackage = (sourcesRepository?.let { runCatching { it.all() }.getOrDefault(emptyList()) } ?: emptyList())
             .filter { it.installedInfo != null }.associateBy { it.app.devicePackage }
-        val sources = packages.associate { info ->
-            val app = info.applicationInfo!!
-            info.packageName to toSource(info, app, originOf(info, app, trackedByPackage[info.packageName], sourcesRepository))
-        }
+        val appSettings = AppSettings(context)
+        val lastUsedByPackage = AppStats.usageStatsLastUsed(context)
+        val pinned = appSettings.pinnedApps
+        val sources = packages.mapNotNull { info ->
+            val app = info.applicationInfo ?: return@mapNotNull null
+            info.packageName to toSource(
+                info, app,
+                originOf(info, app, trackedByPackage[info.packageName], sourcesRepository),
+                lastUsedByPackage[info.packageName] ?: 0L,
+                info.packageName in pinned,
+            )
+        }.toMap()
 
         // Clones are recognised by the key they are signed with rather than by a local database,
         // so the list survives this app's data being cleared.
         val tracked = asClones
-        val frozen = AppSettings(context).frozenClones
-        val categories = AppSettings(context).cloneCategories
+        val frozen = appSettings.frozenClones
+        val categories = appSettings.cloneCategories
+        val notes = appSettings.cloneNotes
         val clones = packages.mapNotNull { info ->
             val key = info.currentSigners.firstNotNullOfOrNull { cloner.keys.matching(it.toByteArray()) } ?: return@mapNotNull null
-            val source = sources.getValue(info.packageName)
+            val source = sources[info.packageName] ?: return@mapNotNull null
             val metadata = info.applicationInfo?.sourceDir?.let { cloneMetadata(info, it) } ?: return@mapNotNull null
-            CloneInfo(source, metadata.originalPackage, sources[metadata.originalPackage], key, metadata.badged, metadata.removedPermissions, metadata.patches, metadata.patchesNotApplied, tracked[info.packageName], info.packageName in frozen, categories[info.packageName].orEmpty(),
+            CloneInfo(
+                source, metadata.originalPackage, sources[metadata.originalPackage], key, metadata.badged,
+                metadata.removedPermissions, metadata.patches, metadata.patchesNotApplied, tracked[info.packageName],
+                info.packageName in frozen, categories[info.packageName].orEmpty(), notes[info.packageName].orEmpty(),
             )
         }
         return InstalledApps(
@@ -132,16 +144,29 @@ class AppRepository(private val context: Context, private val cloner: ApkCloner)
         else -> context.getString(R.string.origin_file)
     }
 
-    private fun toSource(info: PackageInfo, app: ApplicationInfo, origin: String? = null) = ApkSource(
-        packageName = app.packageName,
-        label = app.loadLabel(packageManager).toString(),
-        versionName = info.versionName,
-        versionCode = info.versionCodeLong,
-        apkPaths = listOf(app.sourceDir) + app.splitSourceDirs.orEmpty(),
-        isSystem = app.flags and ApplicationInfo.FLAG_SYSTEM != 0,
-        appInfo = app,
-        origin = origin,
-    )
+    private fun toSource(
+        info: PackageInfo,
+        app: ApplicationInfo,
+        origin: String? = null,
+        lastUsedTime: Long = 0L,
+        isPinned: Boolean = false,
+    ): ApkSource {
+        val paths = listOfNotNull(app.sourceDir) + app.splitSourceDirs.orEmpty()
+        return ApkSource(
+            packageName = app.packageName,
+            label = app.loadLabel(packageManager).toString(),
+            versionName = info.versionName,
+            versionCode = info.versionCodeLong,
+            apkPaths = paths,
+            isSystem = app.flags and ApplicationInfo.FLAG_SYSTEM != 0,
+            appInfo = app,
+            origin = origin,
+            apkSizeBytes = AppStats.apkBytes(paths),
+            lastUpdateTime = info.lastUpdateTime.coerceAtLeast(0L),
+            lastUsedTime = lastUsedTime.coerceAtLeast(0L),
+            isPinned = isPinned,
+        )
+    }
 
     /**
      * What a clone says about itself, read from the base APK named by [info]. The APK of an

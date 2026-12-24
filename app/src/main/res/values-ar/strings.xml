@@ -384,4 +384,32 @@
     <string name="sources_partial_clone_update">تعذر تحديث %1$d من %2$d نسخ</string>
     <string name="clone_custom_icon_removed">تمت إزالة الأيقونة المخصصة</string>
     <string name="batch_cancelled_suffix">(تم الإلغاء)</string>
+
+    <!-- v1.4.0 -->
+    <string name="app_last_used">استُخدم %1$s</string>
+    <string name="app_last_updated">حُدّث %1$s</string>
+    <string name="clone_storage_info">التخزين والنشاط</string>
+    <string name="sort_title">ترتيب</string>
+    <string name="sort_name_asc">الاسم (أ–ي)</string>
+    <string name="sort_name_desc">الاسم (ي–أ)</string>
+    <string name="sort_size_desc">الأكبر حجمًا أولًا</string>
+    <string name="sort_updated_desc">المحدّث مؤخرًا</string>
+    <string name="sort_last_used_desc">المستخدم مؤخرًا</string>
+    <string name="sources_share_export">استيراد/تصدير</string>
+    <string name="sources_share_json">مشاركة ملف JSON للمصادر</string>
+    <string name="sources_save_json">حفظ ملف JSON للمصادر</string>
+    <string name="sources_import_json">استيراد ملف JSON للمصادر</string>
+    <string name="clone_note">ملاحظة النسخة</string>
+    <string name="clone_note_hint">أضف ملاحظة لهذه النسخة (حساب، غرض، إلخ)</string>
+    <string name="clone_note_saved">تم حفظ ملاحظة النسخة</string>
+    <string name="clone_note_cleared">تم مسح ملاحظة النسخة</string>
+    <string name="app_pin">تثبيت في الأعلى</string>
+    <string name="app_unpin">إلغاء التثبيت</string>
+    <string name="app_open">فتح التطبيق</string>
+    <string name="app_system_info">معلومات التطبيق (النظام)</string>
+    <string name="app_copy_package">نسخ اسم الحزمة</string>
+    <string name="app_no_launcher">لا يحتوي هذا التطبيق على واجهة تشغيل لفتحها</string>
+    <string name="copied_to_clipboard">تم النسخ: %1$s</string>
+    <string name="stats_title">إحصاءات</string>
+    <string name="stats_body">التطبيقات المثبتة: %1$d\nالنسخ: %2$d\nالنسخ القديمة: %3$d\nالتطبيقات المثبتة أعلى: %4$d\nإجمالي حجم APK: %5$s\nحجم APK للنسخ: %6$s</string>
 </resources>

@@ -148,8 +148,10 @@ fun compareVersionsNumerically(version1: String, version2: String): Int? {
         }
     }
     val mostSpecificRegex = Regex(mostSpecific)
-    fun numericRuns(version: String): List<BigInteger> =
-        digitRun.findAll(mostSpecificRegex.find(version)!!.value).map { BigInteger(it.value) }.toList()
+    fun numericRuns(version: String): List<BigInteger> {
+        val matched = mostSpecificRegex.find(version)?.value ?: return emptyList()
+        return digitRun.findAll(matched).map { BigInteger(it.value) }.toList()
+    }
 
     val runs1 = numericRuns(version1)
     val runs2 = numericRuns(version2)

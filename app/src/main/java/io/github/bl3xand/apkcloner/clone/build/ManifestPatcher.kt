@@ -223,18 +223,21 @@ class ManifestPatcher(
         // (the chunks append their strings to the pool), and spliced in right AFTER the
         // <manifest> start element - inside the document, where a child of <manifest> belongs.
         val queriesChunks = if (addOriginalToQueries) {
-            // Templates for the cloned chunks: an element carrying one android:name attribute
-            // (a <uses-permission> shape) and any end element, both from this document.
-            val startTemplate = elements.firstOrNull { el -> tagOf(el) == "uses-permission" }
-                ?: elements.firstOrNull { el -> ushort(el + 28) > 0 }
+            // Templates for the cloned chunks: a self-closing element carrying an android:name
+            // attribute (prefer <uses-permission>) whose immediately following chunk is its own
+            // RES_XML_END_ELEMENT, so manifests without <uses-permission> never pick <manifest>.
+            fun hasImmediateEnd(el: Int): Boolean {
+                val next = el + buf.getInt(el + 4)
+                return next + 8 <= end && ushort(next) == RES_XML_END_ELEMENT
+            }
+            val startTemplate = elements.firstOrNull { el -> tagOf(el) == "uses-permission" && hasImmediateEnd(el) }
+                ?: elements.firstOrNull { el -> ushort(el + 28) > 0 && hasImmediateEnd(el) }
                 ?: error("No element with an attribute to template <queries> from")
-            // An end element: the one right after the templated start (a <uses-permission>
-            // has no children, its end tag follows immediately).
             val endTemplate = startTemplate + buf.getInt(startTemplate + 4)
-            check(ushort(endTemplate) == RES_XML_END_ELEMENT) { "No end element after the template start" }
             buildQueriesChunks(oldPackage, startTemplate, endTemplate)
         } else null
-        val manifestStartEnd = elements.firstOrNull()?.let { it + buf.getInt(it + 4) }
+        val manifestElement = elements.firstOrNull { el -> tagOf(el) == "manifest" } ?: elements.firstOrNull()
+        val manifestStartEnd = manifestElement?.let { it + buf.getInt(it + 4) }
         val pool = writePool()
         val tailStart = POOL_START + poolSize
         val insertionPoint = manifestStartEnd ?: tailStart

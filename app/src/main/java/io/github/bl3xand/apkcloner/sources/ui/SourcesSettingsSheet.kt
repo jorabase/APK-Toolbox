@@ -169,8 +169,11 @@ class SourcesSettingsSheet : BottomSheetDialogFragment() {
         button(Tr.get("setImportFile"), R.drawable.ic_folder, topMargin = Spacing.UNDER_LABEL - Spacing.BUTTON_INSET) { pickImportFile.launch(arrayOf("*/*")) }
         button(Tr.get("setImportLinks"), R.drawable.ic_add) { askUrlList() }
         for (source in SourceRegistry.massUrlSources) button(source.name, R.drawable.ic_download) { massImport(source) }
-        button(Tr.get("setExport"), R.drawable.ic_share) {
+        button(Tr.get("setExport"), R.drawable.ic_download) {
             createExportFile.launch("${SourcesBackup.EXPORT_FILE_PREFIX}-${Instant.now().toString().take(10)}.json")
+        }
+        button(getString(R.string.sources_share_json), R.drawable.ic_share) {
+            shareSourcesJson()
         }
 
         root.add(
@@ -189,15 +192,18 @@ class SourcesSettingsSheet : BottomSheetDialogFragment() {
         expandFully()
     }
 
-    private fun readText(uri: Uri): String =
-        requireContext().contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }
+    private fun readText(appContext: android.content.Context, uri: Uri): String =
+        (appContext.contentResolver.openInputStream(uri) ?: error("Cannot open selected file"))
+            .bufferedReader().use { it.readText() }
 
     private fun importFile(uri: Uri) {
-        val context = requireContext()
+        val appContext = requireContext().applicationContext
         val repo = viewModel.repo
         lifecycleScope.launch {
             try {
-                val text = withContext(Dispatchers.IO) { readText(uri) }
+                val text = withContext(Dispatchers.IO) { readText(appContext, uri) }
+                if (!isAdded) return@launch
+                val context = requireContext()
                 val ids = try {
                     repo.backup.appIdsInImportJson(text)
                 } catch (e: Exception) {
@@ -213,26 +219,58 @@ class SourcesSettingsSheet : BottomSheetDialogFragment() {
                     return@launch
                 }
                 val (apps, _) = withContext(Dispatchers.IO) { repo.backup.importJson(text).also { repo.addMissingCategories() } }
+                if (!isAdded) return@launch
                 viewModel.settingsChanged()
-                context.toast(Tr.get("importedX", Tr.plural("apps", apps.size).lowercase()))
+                requireContext().toast(Tr.get("importedX", Tr.plural("apps", apps.size).lowercase()))
             } catch (e: Exception) {
-                context.showError(e)
+                if (isAdded) requireContext().showError(e)
+            }
+        }
+    }
+
+    private fun shareSourcesJson() {
+        val appContext = requireContext().applicationContext
+        lifecycleScope.launch {
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    val dir = java.io.File(appContext.cacheDir, "sources_share").apply { mkdirs() }
+                    val stamp = Instant.now().toString().take(10)
+                    java.io.File(dir, "${SourcesBackup.EXPORT_FILE_PREFIX}-$stamp.json").apply {
+                        writeText(viewModel.repo.backup.generateExportJson(overrideExportSettings = 0).toString(4))
+                    }
+                }
+                if (!isAdded) return@launch
+                val context = requireContext()
+                val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.sources", file)
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent.createChooser(
+                            android.content.Intent(android.content.Intent.ACTION_SEND)
+                                .setType("application/json")
+                                .putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                            getString(R.string.sources_share_json),
+                        ),
+                    )
+                }.onFailure { context.showError(it) }
+            } catch (e: Exception) {
+                if (isAdded) requireContext().showError(e)
             }
         }
     }
 
     private fun export(uri: Uri) {
-        val context = requireContext()
+        val appContext = requireContext().applicationContext
         lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri, "wt")!!.use {
+                    (appContext.contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open destination file")).use {
                         it.write(viewModel.repo.backup.generateExportJson().toString(4).toByteArray())
                     }
                 }
-                context.toast(Tr.get("exportDone"))
+                if (isAdded) requireContext().toast(Tr.get("exportDone"))
             } catch (e: Exception) {
-                context.showError(e)
+                if (isAdded) requireContext().showError(e)
             }
         }
     }

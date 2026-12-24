@@ -5,6 +5,8 @@ import io.github.bl3xand.apkcloner.sources.core.NamedUrl
 import io.github.bl3xand.apkcloner.sources.core.NoReleasesError
 import io.github.bl3xand.apkcloner.sources.core.NoVersionError
 import io.github.bl3xand.apkcloner.sources.core.SourceEnv
+import io.github.bl3xand.apkcloner.sources.core.SourceError
+import java.util.regex.PatternSyntaxException
 import io.github.bl3xand.apkcloner.sources.core.TimeBoxedRegex
 import io.github.bl3xand.apkcloner.sources.core.Tr
 import io.github.bl3xand.apkcloner.sources.core.Url
@@ -111,7 +113,11 @@ fun grabLinksCommon(rawBody: String, reqUrl: Url, additionalSettings: Map<String
     val filterByLinkText = additionalSettings["filterByLinkText"] == true
     val customFilter = (additionalSettings["customLinkFilterRegex"] as? String)?.takeIf { it.isNotEmpty() }
     var links = if (customFilter != null) {
-        val regex = Regex(customFilter)
+        val regex = try {
+            Regex(customFilter)
+        } catch (_: PatternSyntaxException) {
+            throw SourceError(Tr.get("invalidRegEx"))
+        }
         allLinks.filter {
             TimeBoxedRegex.containsMatchIn(
                 regex, if (filterByLinkText) it.text else decodedOrSame(it.url), TimeBoxedRegex.SHORT_INPUT_BUDGET_MS,
@@ -119,7 +125,9 @@ fun grabLinksCommon(rawBody: String, reqUrl: Url, additionalSettings: Map<String
         }
     } else {
         allLinks.filter {
-            ApkFilter.isApkOrContainerFile(Url.parse((if (filterByLinkText) it.text else decodedOrSame(it.url)).trim()).path)
+            val raw = (if (filterByLinkText) it.text else decodedOrSame(it.url)).trim()
+            val path = Url.tryParse(raw)?.path ?: raw
+            ApkFilter.isApkOrContainerFile(path)
         }
     }.toMutableList()
     if (additionalSettings["skipSort"] != true) {
@@ -127,8 +135,8 @@ fun grabLinksCommon(rawBody: String, reqUrl: Url, additionalSettings: Map<String
         tolerantSort(links) { a, b ->
             if (byLastSegment) {
                 compareAlphaNumeric(
-                    a.url.split('/').last { it.isNotEmpty() },
-                    b.url.split('/').last { it.isNotEmpty() },
+                    a.url.split('/').lastOrNull { it.isNotEmpty() }.orEmpty(),
+                    b.url.split('/').lastOrNull { it.isNotEmpty() }.orEmpty(),
                 )
             } else compareAlphaNumeric(a.url, b.url)
         }
@@ -259,7 +267,11 @@ class HTML : AppSource("HTML") {
                 links = grabLinksCommonFromRes(res, additionalSettings)
                 val filter = (additionalSettings["apkFilterRegEx"] as? String)?.takeIf { it.isNotEmpty() }
                 if (filter != null) {
-                    val regex = Regex(filter)
+                    val regex = try {
+                        Regex(filter)
+                    } catch (_: PatternSyntaxException) {
+                        throw SourceError(Tr.get("invalidRegEx"))
+                    }
                     val invert = additionalSettings["invertAPKFilter"] == true
                     links = links.filter {
                         TimeBoxedRegex.containsMatchIn(regex, it.url, TimeBoxedRegex.SHORT_INPUT_BUDGET_MS) != invert

@@ -29,6 +29,7 @@ object CloneBackup {
 
     /** A custom icon is at most a 1024px PNG; anything far bigger is not one of ours. */
     private const val MAX_ICON_BYTES = 4 * 1024 * 1024
+    private const val MAX_NOTE_LENGTH = 1000
 
     /** A validated backup, ready to recreate; nothing has been applied yet. */
     class Parsed(
@@ -44,6 +45,7 @@ object CloneBackup {
         val customIconPng: ByteArray?,
         val versionName: String?,
         val versionCode: Long,
+        val note: String = "",
     ) {
         /** The mark the restored clone is built with: the stored style, else the old default. */
         val effectiveStyle: BadgeStyle
@@ -74,6 +76,7 @@ object CloneBackup {
             }
             clone.app.versionName?.let { put("versionName", it) }
             put("versionCode", clone.app.versionCode)
+            clone.note.trim().takeIf { it.isNotEmpty() }?.let { put("note", it) }
         }.toString(2)
     }
 
@@ -165,9 +168,19 @@ object CloneBackup {
             else -> throw IllegalArgumentException("Clone backup version is unreadable")
         }
         if (versionCode < 0) throw IllegalArgumentException("Clone backup version is unreadable")
+        val note = when (val value = root.opt("note")) {
+            null, JSONObject.NULL -> ""
+            is String -> {
+                if (value.length > MAX_NOTE_LENGTH) {
+                    throw IllegalArgumentException("Clone backup note is too long (max $MAX_NOTE_LENGTH chars)")
+                }
+                value.trim()
+            }
+            else -> throw IllegalArgumentException("Clone backup note is unreadable")
+        }
         return Parsed(
             originalPackage, clonePackage, label, removedPermissions, patches,
-            badged, iconStyle, customIconPng, versionName, versionCode,
+            badged, iconStyle, customIconPng, versionName, versionCode, note,
         )
     }
 

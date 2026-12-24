@@ -97,7 +97,7 @@ object TimeBoxedRegex {
             // class doc.
             throw BudgetExceededError()
         }
-        return result.get()!!.getOrThrow()
+        return (result.get() ?: throw BudgetExceededError()).getOrThrow()
     }
 
     private fun deadline(budgetMs: Long): Long = clock.get()() + budgetMs

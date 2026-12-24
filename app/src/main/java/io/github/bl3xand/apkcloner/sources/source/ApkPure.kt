@@ -100,10 +100,12 @@ class APKPure : AppSource("APKPure") {
             }
         }
 
-        val first = variants.first()
+        val first = variants.firstOrNull() ?: throw NoReleasesError()
         val version = first["version_name"]?.toString()
         if (version.isNullOrEmpty()) throw NoVersionError()
-        if (additionalSettings["useFirstApkOfVersion"] == true) apkUrls = listOf(apkUrls.first())
+        if (additionalSettings["useFirstApkOfVersion"] == true) {
+            apkUrls = apkUrls.firstOrNull()?.let(::listOf) ?: throw NoApkError()
+        }
         return ApkDetails(
             version,
             apkUrls,
@@ -133,7 +135,8 @@ class APKPure : AppSource("APKPure") {
             val res = sourceRequest("$API_BASE_URL=$appId&hl=en", additionalSettings)
             Http.ensureSuccess(res)
             val apks = try {
-                JsonValues.parse(res.body).dig("version_list").asList()!!.map { it.asMap()!! }
+                JsonValues.parse(res.body).dig("version_list").asList()?.mapNotNull { it.asMap() }
+                    ?: throw NoReleasesError()
             } catch (e: Exception) {
                 throw NoReleasesError()
             }
@@ -154,7 +157,7 @@ class APKPure : AppSource("APKPure") {
                         if (!fallback && versions.size < 2) throw NoReleasesError()
                         continue
                     }
-                    if (isReleaseTooYoung(Dates.tryParse(variants.first()["update_date"]?.toString()), minAgeDays)) {
+                    if (isReleaseTooYoung(Dates.tryParse(variants.firstOrNull()?.get("update_date")?.toString()), minAgeDays)) {
                         if (tooYoung == null) tooYoung = variants
                         continue
                     }

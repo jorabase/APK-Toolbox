@@ -22,7 +22,14 @@ import io.github.bl3xand.apkcloner.sources.model.SettingKeys
 import io.github.bl3xand.apkcloner.sources.ui.SourcesViewModel
 import io.github.bl3xand.apkcloner.ui.Messages
 import io.github.bl3xand.apkcloner.ui.apps.bind
+import android.text.InputType
+import android.view.Gravity
+import com.google.android.material.R as MaterialR
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
+import io.github.bl3xand.apkcloner.ui.apps.AppActions
 import io.github.bl3xand.apkcloner.ui.confirm
+import io.github.bl3xand.apkcloner.ui.toast
 import io.github.bl3xand.apkcloner.ui.main.MainActivity
 import io.github.bl3xand.apkcloner.ui.main.MainViewModel
 import io.github.bl3xand.apkcloner.ui.show
@@ -162,6 +169,16 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
         tracked?.let { binding.textUpdatedFrom.text = it.sourceName() }
         binding.textOriginalVersionTitle.setText(if (tracked != null) R.string.detail_latest_version else R.string.detail_original_version)
         binding.textOriginalVersion.text = tracked?.app?.latestVersion ?: clone.original?.let { it.versionName.orEmpty() } ?: missing
+
+        val storageMeta = AppActions.formatStorageMeta(context, clone.app)
+        binding.dividerStorage.isVisible = storageMeta != null
+        binding.rowStorage.isVisible = storageMeta != null
+        if (storageMeta != null) binding.textStorageInfo.text = storageMeta
+
+        val hasNote = clone.note.isNotBlank()
+        binding.dividerNote.isVisible = hasNote
+        binding.rowNote.isVisible = hasNote
+        if (hasNote) binding.textCloneNote.text = clone.note
 
         // Shows what the clone was built without, so it is not a mystery later why something is off.
         val removed = tracked?.app?.cloneRemovedPermissions ?: clone.removedPermissions
@@ -315,6 +332,30 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
             io.github.bl3xand.apkcloner.ui.analyze.AnalyzeSheet
                 .showInstalled(parentFragmentManager, clone.app.packageName)
         }
+
+        binding.buttonCloneNote.setOnClickListener {
+            val layout = TextInputLayout(context, null, MaterialR.attr.textInputOutlinedStyle).apply {
+                hint = getString(R.string.clone_note_hint)
+            }
+            val edit = TextInputEditText(layout.context).apply {
+                setText(clone.note)
+                minLines = 2
+                maxLines = 5
+                gravity = Gravity.TOP or Gravity.START
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                filters = arrayOf(android.text.InputFilter.LengthFilter(1000))
+            }
+            layout.addView(edit)
+            viewLifecycleOwner.lifecycleScope.launch {
+                if (context.confirm(getString(R.string.clone_note), view = layout)) {
+                    val updated = edit.text?.toString().orEmpty().trim()
+                    viewModel.setCloneNote(clone, updated)
+                    context.toast(getString(if (updated.isEmpty()) R.string.clone_note_cleared else R.string.clone_note_saved))
+                }
+            }
+        }
+        binding.buttonOpenSystemInfo.setOnClickListener { AppActions.openSystemAppInfo(context, clone.app.packageName) }
+        binding.buttonCopyPackage.setOnClickListener { AppActions.copyToClipboard(context, clone.app.label, clone.app.packageName) }
 
         // How this clone is made, as one small file to recreate it from later. Available
         // even with nothing to rebuild from: the file describes the clone, it is not one.

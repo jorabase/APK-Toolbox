@@ -374,4 +374,32 @@
     <string name="sources_partial_clone_update">Không thể cập nhật %1$d trong %2$d bản sao</string>
     <string name="clone_custom_icon_removed">Đã xóa biểu tượng tùy chỉnh</string>
     <string name="batch_cancelled_suffix">(đã hủy)</string>
+
+    <!-- v1.4.0 -->
+    <string name="app_last_used">Dùng %1$s</string>
+    <string name="app_last_updated">Cập nhật %1$s</string>
+    <string name="clone_storage_info">Bộ nhớ &amp; hoạt động</string>
+    <string name="sort_title">Sắp xếp</string>
+    <string name="sort_name_asc">Tên (A–Z)</string>
+    <string name="sort_name_desc">Tên (Z–A)</string>
+    <string name="sort_size_desc">APK lớn nhất trước</string>
+    <string name="sort_updated_desc">Mới cập nhật</string>
+    <string name="sort_last_used_desc">Mới sử dụng</string>
+    <string name="sources_share_export">Nhập/Xuất</string>
+    <string name="sources_share_json">Chia sẻ JSON nguồn</string>
+    <string name="sources_save_json">Lưu JSON nguồn vào tệp</string>
+    <string name="sources_import_json">Nhập JSON nguồn</string>
+    <string name="clone_note">Ghi chú bản sao</string>
+    <string name="clone_note_hint">Thêm ghi chú cho bản sao này (tài khoản, mục đích...)</string>
+    <string name="clone_note_saved">Đã lưu ghi chú bản sao</string>
+    <string name="clone_note_cleared">Đã xóa ghi chú bản sao</string>
+    <string name="app_pin">Ghim lên đầu</string>
+    <string name="app_unpin">Bỏ ghim</string>
+    <string name="app_open">Mở ứng dụng</string>
+    <string name="app_system_info">Thông tin ứng dụng (hệ thống)</string>
+    <string name="app_copy_package">Sao chép tên gói</string>
+    <string name="app_no_launcher">Ứng dụng này không có màn hình khởi chạy</string>
+    <string name="copied_to_clipboard">Đã sao chép: %1$s</string>
+    <string name="stats_title">Thống kê</string>
+    <string name="stats_body">Ứng dụng đã cài: %1$d\nBản sao: %2$d\nBản sao cũ: %3$d\nỨng dụng đã ghim: %4$d\nTổng dung lượng APK: %5$s\nDung lượng APK bản sao: %6$s</string>
 </resources>

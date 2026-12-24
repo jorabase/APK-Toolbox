@@ -211,13 +211,22 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
     private fun matches(entry: AppEntry, filter: AppsFilter, pending: Set<String>): Boolean {
         val app = entry.app
         if (filter.kinds != null && filter.kinds.intersect(kindsOf(app, pending)).isEmpty()) return false
+        val haystack by lazy {
+            buildString {
+                append(entry.name).append(' ')
+                append(entry.author).append(' ')
+                append(app.id).append(' ')
+                append(app.url).append(' ')
+                append(entry.sourceName())
+            }.lowercase()
+        }
         for (token in filter.name.split(' ').filter { it.isNotBlank() }) {
-            if (!entry.name.lowercase().contains(token.lowercase())) return false
+            if (!haystack.contains(token.lowercase())) return false
         }
         for (token in filter.author.split(' ').filter { it.isNotBlank() }) {
             if (!entry.author.lowercase().contains(token.lowercase())) return false
         }
-        if (filter.id.isNotEmpty() && !app.id.contains(filter.id)) return false
+        if (filter.id.isNotEmpty() && !app.id.lowercase().contains(filter.id.lowercase())) return false
         if (filter.categories != null && filter.categories.intersect(app.categories.toSet()).isEmpty()) return false
         if (filter.sources != null && entry.sourceType !in filter.sources) return false
         return true

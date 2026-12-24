@@ -11,7 +11,6 @@ import io.github.bl3xand.apkcloner.R
 import io.github.bl3xand.apkcloner.testing.TestHooks
 import io.github.bl3xand.apkcloner.ui.main.MainActivity
 import io.github.bl3xand.apkcloner.ui.main.MainTabs
-import kotlin.math.abs
 
 /** Everything the background update shows. Dropped by the system if notifications are not allowed. */
 object UpdateNotifications {
@@ -32,7 +31,7 @@ object UpdateNotifications {
     }
 
     /** A stable notification id per package, the pattern SourcesNotifications.idForKey uses. */
-    fun progressIdFor(packageName: String): Int = PROGRESS_BASE + abs(packageName.hashCode() % PROGRESS_RANGE)
+    fun progressIdFor(packageName: String): Int = PROGRESS_BASE + ((packageName.hashCode() and 0x7fffffff) % PROGRESS_RANGE)
 
     /** Ongoing, for as long as a clone is being rebuilt: a filled bar with [percent], or the plain run. */
     fun showProgress(context: Context, label: String, packageName: String, percent: Int? = null) {

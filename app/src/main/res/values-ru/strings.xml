@@ -381,4 +381,32 @@
     <string name="sources_partial_clone_update">Не удалось обновить %1$d из %2$d клонов</string>
     <string name="clone_custom_icon_removed">Своя иконка удалена</string>
     <string name="batch_cancelled_suffix">(отменено)</string>
+
+    <!-- v1.4.0 -->
+    <string name="app_last_used">Использовано %1$s</string>
+    <string name="app_last_updated">Обновлено %1$s</string>
+    <string name="clone_storage_info">Память и активность</string>
+    <string name="sort_title">Сортировка</string>
+    <string name="sort_name_asc">Имя (А–Я / A–Z)</string>
+    <string name="sort_name_desc">Имя (Я–А / Z–A)</string>
+    <string name="sort_size_desc">Сначала большие APK</string>
+    <string name="sort_updated_desc">Недавно обновлённые</string>
+    <string name="sort_last_used_desc">Недавно открытые</string>
+    <string name="sources_share_export">Импорт/Экспорт</string>
+    <string name="sources_share_json">Поделиться JSON источников</string>
+    <string name="sources_save_json">Сохранить JSON источников</string>
+    <string name="sources_import_json">Импортировать JSON источников</string>
+    <string name="clone_note">Заметка о клоне</string>
+    <string name="clone_note_hint">Добавьте заметку (аккаунт, назначение и т. д.)</string>
+    <string name="clone_note_saved">Заметка о клоне сохранена</string>
+    <string name="clone_note_cleared">Заметка о клоне удалена</string>
+    <string name="app_pin">Закрепить наверху</string>
+    <string name="app_unpin">Открепить</string>
+    <string name="app_open">Открыть приложение</string>
+    <string name="app_system_info">О приложении (система)</string>
+    <string name="app_copy_package">Копировать имя пакета</string>
+    <string name="app_no_launcher">У приложения нет экрана запуска</string>
+    <string name="copied_to_clipboard">Скопировано: %1$s</string>
+    <string name="stats_title">Статистика</string>
+    <string name="stats_body">Установлено приложений: %1$d\nКлонов: %2$d\nУстаревших клонов: %3$d\nЗакреплено: %4$d\nОбщий размер APK: %5$s\nРазмер APK клонов: %6$s</string>
 </resources>

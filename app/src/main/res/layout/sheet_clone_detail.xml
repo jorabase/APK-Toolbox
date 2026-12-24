@@ -155,6 +155,70 @@
                 </LinearLayout>
 
                 <com.google.android.material.divider.MaterialDivider
+                    android:id="@+id/dividerStorage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/rowStorage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingVertical="10dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="2"
+                        android:text="@string/clone_storage_info"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+
+                    <TextView
+                        android:id="@+id/textStorageInfo"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="3"
+                        android:textAlignment="viewEnd"
+                        android:textAppearance="?attr/textAppearanceBodyLarge"
+                        tools:text="42.1 MB · 2h ago" />
+
+                </LinearLayout>
+
+                <com.google.android.material.divider.MaterialDivider
+                    android:id="@+id/dividerNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/rowNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingVertical="10dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/clone_note"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+
+                    <TextView
+                        android:id="@+id/textCloneNote"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textAppearance="?attr/textAppearanceBodyLarge"
+                        tools:text="Work account" />
+
+                </LinearLayout>
+
+                <com.google.android.material.divider.MaterialDivider
                     android:id="@+id/dividerPermissions"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -309,6 +373,35 @@
             android:layout_marginTop="4dp"
             android:text="@string/analyze_pick"
             app:icon="@drawable/ic_info" />
+
+        <!-- Personal note for this clone, persisted locally and included in clone backups. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonCloneNote"
+            style="@style/Widget.ApkCloner.Button.Action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/clone_note"
+            app:icon="@drawable/ic_notes" />
+
+        <!-- Open Android system App Info or copy this clone's package name. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonOpenSystemInfo"
+            style="@style/Widget.ApkCloner.Button.Action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/app_system_info"
+            app:icon="@drawable/ic_open" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonCopyPackage"
+            style="@style/Widget.ApkCloner.Button.Action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/app_copy_package"
+            app:icon="@drawable/ic_copy" />
 
         <!-- How this clone is made, as one small file; its data and login are not in it. -->
         <com.google.android.material.button.MaterialButton

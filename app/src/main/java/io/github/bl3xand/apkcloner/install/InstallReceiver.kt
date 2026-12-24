@@ -32,7 +32,8 @@ class InstallReceiver : BroadcastReceiver() {
                 // result that follows would be announced by the receiver after all.
                 AppLog.debug("System installer: asking the user to confirm $packageName")
                 val confirm = intent.parcelable<Intent>(Intent.EXTRA_INTENT) ?: return
-                context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                runCatching { context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    .onFailure { AppLog.error("System installer: could not launch confirm UI for $packageName", it) }
             }
             PackageInstaller.STATUS_SUCCESS -> {
                 AppLog.info("System installer: installed $packageName")
@@ -62,7 +63,7 @@ class InstallReceiver : BroadcastReceiver() {
         val sessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, NO_SESSION)
         val packageName = intent.getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME)
         val label = intent.getStringExtra(EXTRA_LABEL).orEmpty().ifBlank { packageName.orEmpty() }
-        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION && sessionId != NO_SESSION) {
             runCatching { context.packageManager.packageInstaller.abandonSession(sessionId) }
         }
         // This is the session's last word, whatever it is: a claim standing for the session

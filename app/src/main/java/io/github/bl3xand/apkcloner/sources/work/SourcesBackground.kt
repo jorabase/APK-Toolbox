@@ -21,7 +21,6 @@ import io.github.bl3xand.apkcloner.sources.model.TrackedApp
 import io.github.bl3xand.apkcloner.testing.TestHooks
 import java.io.IOException
 import java.util.concurrent.TimeUnit
-import kotlin.math.abs
 
 /**
  * Collects one error per app and groups the apps that failed in the same way. [failureCount] is
@@ -212,7 +211,7 @@ object SourcesBackground {
             }
             if (toReport.rawErrors.isNotEmpty() && errors != null) {
                 for ((text, ids) in toReport.idsByErrorString) {
-                    SourcesNotifications.checkError(context, errors.errorsAppsString(text, ids), 100 + abs(text.hashCode() % 10_000))
+                    SourcesNotifications.checkError(context, errors.errorsAppsString(text, ids), 100 + SourcesNotifications.safeIdOffset(text, 10_000))
                 }
             }
         } else {
@@ -236,11 +235,10 @@ object SourcesBackground {
             AppLog.info("BG install task: installed ${silentlyInstallable.size} of ${silentlyInstallable.size}")
         } catch (e: MultiAppMultiError) {
             for ((text, ids) in e.idsByErrorString) {
-                SourcesNotifications.checkError(context, e.errorsAppsString(text, ids), 200 + abs(text.hashCode() % 10_000))
+                SourcesNotifications.checkError(context, e.errorsAppsString(text, ids), 200 + SourcesNotifications.safeIdOffset(text, 10_000))
             }
-            // A track-only app is only marked as up to date, and a download stopped by hand is
-            // neither installed nor failed; the rest is what this pass could not install.
-            val failed = silentlyInstallable.size - e.idsByErrorString.values.sumOf { it.size }
+            // Deduplicate failed app IDs and clamp so the logged count never inverts or goes negative.
+            val failed = e.idsByErrorString.values.flatten().toSet().size.coerceAtMost(silentlyInstallable.size)
             AppLog.info("BG install task: installed ${silentlyInstallable.size - failed} of ${silentlyInstallable.size}")
         }
         return true

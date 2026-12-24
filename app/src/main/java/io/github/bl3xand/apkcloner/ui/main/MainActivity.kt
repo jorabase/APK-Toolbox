@@ -34,7 +34,16 @@ import io.github.bl3xand.apkcloner.sources.ui.SourcesTab
 import io.github.bl3xand.apkcloner.sources.ui.SourcesViewModel
 import io.github.bl3xand.apkcloner.ui.IconLoader
 import io.github.bl3xand.apkcloner.ui.Messages
+import io.github.bl3xand.apkcloner.data.AppStats
+import io.github.bl3xand.apkcloner.sources.data.SourcesBackup
+import io.github.bl3xand.apkcloner.ui.apps.AppActions
 import io.github.bl3xand.apkcloner.ui.apps.AppAdapter
+import io.github.bl3xand.apkcloner.ui.apps.AppSort
+import io.github.bl3xand.apkcloner.ui.showError
+import io.github.bl3xand.apkcloner.ui.toast
+import java.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import io.github.bl3xand.apkcloner.ui.apps.ClonesFilter
 import io.github.bl3xand.apkcloner.ui.apps.askCloneCategories
 import io.github.bl3xand.apkcloner.ui.apps.askClonesFilter
@@ -113,6 +122,54 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // Registered at activity scope so the Sources tab chip stays lifecycle-safe across rotations.
+    private val pickSourcesImport = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val appContext = applicationContext
+        val repo = sourcesViewModel.repo
+        lifecycleScope.launch {
+            try {
+                val text = withContext(Dispatchers.IO) {
+                    (appContext.contentResolver.openInputStream(uri) ?: error("Cannot open selected file"))
+                        .bufferedReader().use { it.readText() }
+                }
+                val ids = repo.backup.appIdsInImportJson(text)
+                val conflicts = ids.count { repo.entry(it) != null }
+                if (conflicts > 0 && !confirm(
+                        getString(R.string.sources_import_json),
+                        io.github.bl3xand.apkcloner.sources.core.Tr.get("importOverwriteWarning", conflicts.toString()),
+                    )
+                ) {
+                    return@launch
+                }
+                val (apps, _) = withContext(Dispatchers.IO) {
+                    repo.backup.importJson(text).also { repo.addMissingCategories() }
+                }
+                sourcesViewModel.settingsChanged()
+                toast(io.github.bl3xand.apkcloner.sources.core.Tr.get("importedX", io.github.bl3xand.apkcloner.sources.core.Tr.plural("apps", apps.size).lowercase()))
+            } catch (e: Exception) {
+                showError(e)
+            }
+        }
+    }
+
+    private val createSourcesExport = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val appContext = applicationContext
+        lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    (appContext.contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open destination file")).use {
+                        it.write(sourcesViewModel.repo.backup.generateExportJson(overrideExportSettings = 0).toString(4).toByteArray())
+                    }
+                }
+                toast(io.github.bl3xand.apkcloner.sources.core.Tr.get("exportDone"))
+            } catch (e: Exception) {
+                showError(e)
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // The chosen accent colour, over the dynamic colours of the base theme and before
         // anything is built from it. Sheets and dialogs wrap this activity, so the same
@@ -133,11 +190,33 @@ class MainActivity : AppCompatActivity() {
         }
 
         val icons = IconLoader(lifecycleScope, packageManager)
-        // Held down, an app row shows what is inside the app instead of opening its sheet.
-        val analyzeApp = { app: io.github.bl3xand.apkcloner.data.ApkSource ->
-            io.github.bl3xand.apkcloner.ui.analyze.AnalyzeSheet.showInstalled(supportFragmentManager, app.packageName)
+        // Held down, an app row offers quick power-user actions (Analyze, Pin, Open, App Info, Copy, Share).
+        val appActions = { app: io.github.bl3xand.apkcloner.data.ApkSource ->
+            SourcesDialogs(this).showActions(
+                app.label,
+                listOf(
+                    SheetAction(R.drawable.ic_info, getString(R.string.analyze_pick)) {
+                        io.github.bl3xand.apkcloner.ui.analyze.AnalyzeSheet.showInstalled(supportFragmentManager, app.packageName)
+                    },
+                    SheetAction(R.drawable.ic_pin, getString(if (app.isPinned) R.string.app_unpin else R.string.app_pin)) {
+                        viewModel.togglePinApp(app.packageName)
+                    },
+                    SheetAction(R.drawable.ic_open, getString(R.string.app_open)) {
+                        AppActions.openApp(this, app.packageName)
+                    },
+                    SheetAction(R.drawable.ic_info_outline, getString(R.string.app_system_info)) {
+                        AppActions.openSystemAppInfo(this, app.packageName)
+                    },
+                    SheetAction(R.drawable.ic_copy, getString(R.string.app_copy_package)) {
+                        AppActions.copyToClipboard(this, app.label, app.packageName)
+                    },
+                    SheetAction(R.drawable.ic_share, getString(R.string.export_single_share)) {
+                        viewModel.splits.shareSingleApp(app)
+                    },
+                ),
+            )
         }
-        val appAdapter = AppAdapter(icons, viewModel.cloning::select, analyzeApp)
+        val appAdapter = AppAdapter(icons, viewModel.cloning::select, appActions)
         appAdapter.onToggleSelect = { viewModel.toggleBatchSelected(it.packageName) }
         val cloneAdapter = CloneAdapter(
             icons,
@@ -159,8 +238,8 @@ class MainActivity : AppCompatActivity() {
                 }
             },
         )
-        val installAdapter = AppAdapter(icons, { viewModel.splits.selectApp(it, SplitMode.EXPORT) }, analyzeApp)
-        val splitAdapter = AppAdapter(icons, { viewModel.splits.selectApp(it, SplitMode.MERGE) }, analyzeApp)
+        val installAdapter = AppAdapter(icons, { viewModel.splits.selectApp(it, SplitMode.EXPORT) }, appActions)
+        val splitAdapter = AppAdapter(icons, { viewModel.splits.selectApp(it, SplitMode.MERGE) }, appActions)
         cloneAdapter.onToggleSelect = { viewModel.toggleBatchSelected(it.app.packageName) }
         binding.listApps.adapter = appAdapter
         binding.listInstall.adapter = installAdapter
@@ -221,6 +300,42 @@ class MainActivity : AppCompatActivity() {
         binding.swipeClones.setSwipeColors()
         binding.swipeClones.setOnRefreshListener { viewModel.refreshClones() }
         binding.chipSystem.setOnCheckedChangeListener { _, checked -> viewModel.setShowSystem(checked) }
+        binding.chipAppsSort.setOnClickListener {
+            val isClones = viewModel.tab == MainTabs.CLONES
+            val current = if (isClones) viewModel.clonesSort else viewModel.appsSort
+            SourcesDialogs(this).showActions(
+                getString(R.string.sort_title),
+                AppSort.entries.map { order ->
+                    val prefix = if (order == current) "✓ " else ""
+                    SheetAction(R.drawable.ic_tune, prefix + getString(order.labelRes)) {
+                        if (isClones) viewModel.setClonesSort(order) else viewModel.setAppsSort(order)
+                    }
+                },
+            )
+        }
+        binding.chipAppsStats.setOnClickListener {
+            val summary = viewModel.librarySummary()
+            val message = getString(
+                R.string.stats_body,
+                summary.totalApps,
+                summary.totalClones,
+                summary.outdatedClones,
+                summary.pinnedApps,
+                AppStats.formatBytes(summary.totalApkBytes),
+                AppStats.formatBytes(summary.cloneApkBytes),
+            )
+            showSheet(getString(R.string.stats_title), message = message)
+        }
+        binding.chipSourcesShare.setOnClickListener {
+            sourcesTab.showExportImportSheet(
+                onSaveToFile = {
+                    createSourcesExport.launch("${SourcesBackup.EXPORT_FILE_PREFIX}-${Instant.now().toString().take(10)}.json")
+                },
+                onImportFromFile = {
+                    pickSourcesImport.launch(arrayOf("*/*"))
+                },
+            )
+        }
         binding.chipAnalyze.setOnClickListener { pickToAnalyze.launch(arrayOf("*/*")) }
         binding.chipBatchSelect.setOnClickListener {
             viewModel.setBatchSelecting(!viewModel.uiState.value.batchSelecting)

@@ -74,8 +74,9 @@ object ApkRebuilder {
                         }
                         if (entry.method == ZipEntry.STORED) {
                             val checksum = CRC32()
-                            renamed(CheckedOutputStream(Discard, checksum))
-                            copy.storedAt(counter.count, entry.size, checksum.value)
+                            val measured = CountingOutputStream(Discard)
+                            renamed(CheckedOutputStream(measured, checksum))
+                            copy.storedAt(counter.count, measured.count, checksum.value)
                         }
                         out.putNextEntry(copy)
                         renamed(out)
@@ -89,7 +90,7 @@ object ApkRebuilder {
                         // re-stored with the patched bytes' own size and CRC.
                         val patched = dexPatcher(entry.name, zip.getInputStream(entry).use { it.readBytes() }) { onStep?.invoke() }
                         if (entry.method == ZipEntry.STORED) {
-                            val checksum = CRC32().apply { patched.forEach { update(it.toInt()) } }
+                            val checksum = CRC32().apply { update(patched) }
                             copy.storedAt(counter.count, patched.size.toLong(), checksum.value)
                         }
                         out.putNextEntry(copy)

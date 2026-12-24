@@ -102,4 +102,20 @@ class CloneBackupTest {
         assertEquals(BadgeStyle.NONE, parsed.iconStyle)
         assertEquals(BadgeStyle.NONE, parsed.effectiveStyle)
     }
+
+    @Test
+    fun parsesOptionalNoteAndRejectsOversizedOrBadType() {
+        assertEquals("", CloneBackup.parse(valid).note)
+
+        val withNote = valid.replace("}", """, "note": "  Work profile  " }""")
+        assertEquals("Work profile", CloneBackup.parse(withNote).note)
+
+        val tooLong = "x".repeat(1001)
+        assertThrows(IllegalArgumentException::class.java) {
+            CloneBackup.parse(valid.replace("}", """, "note": "$tooLong" }"""))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            CloneBackup.parse(valid.replace("}", """, "note": 42 }"""))
+        }
+    }
 }

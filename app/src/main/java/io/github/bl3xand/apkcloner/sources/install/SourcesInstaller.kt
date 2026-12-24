@@ -1213,8 +1213,8 @@ class SourcesInstaller private constructor(private val context: Context) {
             // question is asked before anything is downloaded, and the app in the way is
             // removed when the user chooses the file. What stays installed afterwards is
             // judged live - another app may have been removed meanwhile.
+            val entryNow = repo.entry(id) ?: continue
             if (prompts != null) {
-                val entryNow = repo.entry(id)!!
                 if (checkClashWithInstalled(
                         entryNow.app, picked,
                         Clash(installedSigner = entryNow.certificateHashes.toSet(), offeredSigner = repo.storedApkCertHashes(id)),
@@ -1224,7 +1224,8 @@ class SourcesInstaller private constructor(private val context: Context) {
                     continue
                 }
             }
-            if (!background || canInstallSilentlyInBackground(repo.entry(id)!!.app)) toInstall.add(id)
+            val latestEntry = repo.entry(id) ?: continue
+            if (!background || canInstallSilentlyInBackground(latestEntry.app)) toInstall.add(id)
         }
         // Track-only apps have nothing to install: they are simply marked as up to date.
         repo.saveApps(trackOnly.mapNotNull { repo.entry(it)?.app }.map { it.copy(installedVersion = it.latestVersion) })
@@ -1237,8 +1238,9 @@ class SourcesInstaller private constructor(private val context: Context) {
         val chosen = installer(background)
 
         suspend fun handle(id: String) {
+            val currentEntry = repo.entry(id) ?: return
             val downloaded = try {
-                downloadApp(repo.entry(id)!!.app, background, useExisting)
+                downloadApp(currentEntry.app, background, useExisting)
             } catch (e: Exception) {
                 // A cancelled download is not a failure.
                 if (e !is CancellationSignal) {

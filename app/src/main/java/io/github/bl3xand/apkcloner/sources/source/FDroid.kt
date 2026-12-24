@@ -246,11 +246,12 @@ class FDroid : AppSource("FDroid") {
         if (additionalSettings[SettingKeys.VERSION_CODE_AS_OS_VERSION] == true) {
             version = choices.first()["versionCode"]?.let(::numberText) ?: version
         }
+        val resolvedVersion = version ?: throw NoVersionError()
         val apkUrls = choices.map { "${apkUrlPrefix}_${numberText(it["versionCode"])}.apk" }.distinct()
         return ApkDetails(
-            version!!,
+            resolvedVersion,
             ApkFilter.apkUrlsFromUrls(apkUrls),
-            AppNames(sourceName, Url.parse(standardUrl).pathSegments.last()),
+            AppNames(sourceName, Url.parse(standardUrl).pathSegments.lastOrNull().orEmpty()),
         )
     }
 

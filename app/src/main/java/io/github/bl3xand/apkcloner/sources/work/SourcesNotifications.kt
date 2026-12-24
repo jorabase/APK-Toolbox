@@ -15,7 +15,6 @@ import io.github.bl3xand.apkcloner.sources.model.TrackedApp
 import io.github.bl3xand.apkcloner.testing.TestHooks
 import io.github.bl3xand.apkcloner.ui.main.MainActivity
 import io.github.bl3xand.apkcloner.ui.main.MainTabs
-import kotlin.math.abs
 
 /** Everything the Sources tab reports through notifications. */
 object SourcesNotifications {
@@ -77,7 +76,13 @@ object SourcesNotifications {
 
     fun cancel(context: Context, id: Int) = manager(context).cancel(id)
 
-    fun idForKey(key: String): Int = DOWNLOAD_BASE + abs(key.hashCode() % DOWNLOAD_RANGE)
+    /** Non-negative bounded offset for notification IDs, safe for Int.MIN_VALUE hash codes. */
+    fun safeIdOffset(key: String, range: Int): Int {
+        require(range > 0) { "range must be positive" }
+        return (key.hashCode() and 0x7fffffff) % range
+    }
+
+    fun idForKey(key: String): Int = DOWNLOAD_BASE + safeIdOffset(key, DOWNLOAD_RANGE)
 
     private fun updateMessage(
         updates: List<TrackedApp>,
@@ -123,7 +128,7 @@ object SourcesNotifications {
     )
 
     fun silentUpdate(context: Context, app: TrackedApp, succeeded: Boolean) = show(
-        context, ID_SILENT_UPDATE + abs(app.id.hashCode() % 100_000) * 10, "APPS_UPDATED", Tr.get("appsUpdatedNotifChannel"),
+        context, ID_SILENT_UPDATE + safeIdOffset(app.id, 100_000) * 10, "APPS_UPDATED", Tr.get("appsUpdatedNotifChannel"),
         NotificationManager.IMPORTANCE_DEFAULT,
         Tr.get(if (succeeded) "appsUpdated" else "appsNotUpdated"),
         updateMessage(
@@ -135,7 +140,7 @@ object SourcesNotifications {
 
     /** The system installer was started in the background but its result could not be seen. */
     fun possiblyUpdated(context: Context, app: TrackedApp) = show(
-        context, ID_POSSIBLY_UPDATED + abs(app.id.hashCode() % 100_000) * 10, "APPS_POSSIBLY_UPDATED",
+        context, ID_POSSIBLY_UPDATED + safeIdOffset(app.id, 100_000) * 10, "APPS_POSSIBLY_UPDATED",
         Tr.get("appsPossiblyUpdatedNotifChannel"), NotificationManager.IMPORTANCE_DEFAULT,
         Tr.get("appsPossiblyUpdated"),
         updateMessage(listOf(app), "xWasPossiblyUpdatedToY", "xAndNMoreUpdatesPossiblyInstalled", includeVersion = true),

@@ -19,4 +19,8 @@ internal object SettingsKeys {
     const val CHECK_INTERVAL = "check_interval"
     const val THEME_MODE = "theme_mode"
     const val ACCENT_COLOR = "accent_color"
+    const val APPS_SORT = "apps_sort"
+    const val CLONES_SORT = "clones_sort"
+    const val CLONE_NOTES = "clone_notes"
+    const val PINNED_APPS = "pinned_apps"
 }

@@ -376,4 +376,32 @@
     <string name="sources_partial_clone_update">Impossibile aggiornare %1$d cloni su %2$d</string>
     <string name="clone_custom_icon_removed">Icona personalizzata rimossa</string>
     <string name="batch_cancelled_suffix">(annullato)</string>
+
+    <!-- v1.4.0 -->
+    <string name="app_last_used">Usata %1$s</string>
+    <string name="app_last_updated">Aggiornata %1$s</string>
+    <string name="clone_storage_info">Archiviazione e attività</string>
+    <string name="sort_title">Ordina</string>
+    <string name="sort_name_asc">Nome (A–Z)</string>
+    <string name="sort_name_desc">Nome (Z–A)</string>
+    <string name="sort_size_desc">APK più grande prima</string>
+    <string name="sort_updated_desc">Aggiornate di recente</string>
+    <string name="sort_last_used_desc">Usate di recente</string>
+    <string name="sources_share_export">Importa/Esporta</string>
+    <string name="sources_share_json">Condividi JSON fonti</string>
+    <string name="sources_save_json">Salva JSON fonti su file</string>
+    <string name="sources_import_json">Importa JSON fonti</string>
+    <string name="clone_note">Nota clone</string>
+    <string name="clone_note_hint">Aggiungi una nota per questo clone (account, scopo, ecc.)</string>
+    <string name="clone_note_saved">Nota clone salvata</string>
+    <string name="clone_note_cleared">Nota clone rimossa</string>
+    <string name="app_pin">Fissa in alto</string>
+    <string name="app_unpin">Rimuovi fissaggio</string>
+    <string name="app_open">Apri app</string>
+    <string name="app_system_info">Info app (sistema)</string>
+    <string name="app_copy_package">Copia nome pacchetto</string>
+    <string name="app_no_launcher">Questa app non ha una schermata di avvio</string>
+    <string name="copied_to_clipboard">Copiato: %1$s</string>
+    <string name="stats_title">Statistiche</string>
+    <string name="stats_body">App installate: %1$d\nCloni: %2$d\nCloni obsoleti: %3$d\nApp fissate: %4$d\nDimensione totale APK: %5$s\nDimensione APK cloni: %6$s</string>
 </resources>

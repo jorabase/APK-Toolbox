@@ -378,4 +378,32 @@
     <string name="sources_partial_clone_update">No se pudieron actualizar %1$d de %2$d clones</string>
     <string name="clone_custom_icon_removed">Icono personalizado eliminado</string>
     <string name="batch_cancelled_suffix">(cancelado)</string>
+
+    <!-- v1.4.0 -->
+    <string name="app_last_used">Usado %1$s</string>
+    <string name="app_last_updated">Actualizado %1$s</string>
+    <string name="clone_storage_info">Almacenamiento y uso</string>
+    <string name="sort_title">Ordenar</string>
+    <string name="sort_name_asc">Nombre (A–Z)</string>
+    <string name="sort_name_desc">Nombre (Z–A)</string>
+    <string name="sort_size_desc">APK más grande primero</string>
+    <string name="sort_updated_desc">Actualizadas recientemente</string>
+    <string name="sort_last_used_desc">Usadas recientemente</string>
+    <string name="sources_share_export">Importar/Exportar</string>
+    <string name="sources_share_json">Compartir JSON de fuentes</string>
+    <string name="sources_save_json">Guardar JSON de fuentes</string>
+    <string name="sources_import_json">Importar JSON de fuentes</string>
+    <string name="clone_note">Nota del clon</string>
+    <string name="clone_note_hint">Añade una nota para este clon (cuenta, uso, etc.)</string>
+    <string name="clone_note_saved">Nota del clon guardada</string>
+    <string name="clone_note_cleared">Nota del clon borrada</string>
+    <string name="app_pin">Fijar arriba</string>
+    <string name="app_unpin">Desfijar</string>
+    <string name="app_open">Abrir aplicación</string>
+    <string name="app_system_info">Info de la app (sistema)</string>
+    <string name="app_copy_package">Copiar nombre de paquete</string>
+    <string name="app_no_launcher">Esta aplicación no tiene pantalla de inicio</string>
+    <string name="copied_to_clipboard">Copiado: %1$s</string>
+    <string name="stats_title">Estadísticas</string>
+    <string name="stats_body">Apps instaladas: %1$d\nClones: %2$d\nClones desactualizados: %3$d\nApps fijadas: %4$d\nTamaño total APK: %5$s\nTamaño APK clones: %6$s</string>
 </resources>

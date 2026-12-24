@@ -376,4 +376,32 @@
     <string name="sources_partial_clone_update">%1$d von %2$d Klonen konnten nicht aktualisiert werden</string>
     <string name="clone_custom_icon_removed">Benutzerdefiniertes Symbol entfernt</string>
     <string name="batch_cancelled_suffix">(abgebrochen)</string>
+
+    <!-- v1.4.0 -->
+    <string name="app_last_used">Genutzt %1$s</string>
+    <string name="app_last_updated">Aktualisiert %1$s</string>
+    <string name="clone_storage_info">Speicher &amp; Aktivität</string>
+    <string name="sort_title">Sortieren</string>
+    <string name="sort_name_asc">Name (A–Z)</string>
+    <string name="sort_name_desc">Name (Z–A)</string>
+    <string name="sort_size_desc">Größte APK zuerst</string>
+    <string name="sort_updated_desc">Zuletzt aktualisiert</string>
+    <string name="sort_last_used_desc">Zuletzt genutzt</string>
+    <string name="sources_share_export">Import/Export</string>
+    <string name="sources_share_json">Quellen-JSON teilen</string>
+    <string name="sources_save_json">Quellen-JSON speichern</string>
+    <string name="sources_import_json">Quellen-JSON importieren</string>
+    <string name="clone_note">Klon-Notiz</string>
+    <string name="clone_note_hint">Notiz für diesen Klon hinzufügen (Konto, Zweck usw.)</string>
+    <string name="clone_note_saved">Klon-Notiz gespeichert</string>
+    <string name="clone_note_cleared">Klon-Notiz gelöscht</string>
+    <string name="app_pin">Oben anheften</string>
+    <string name="app_unpin">Lösen</string>
+    <string name="app_open">App öffnen</string>
+    <string name="app_system_info">App-Info (System)</string>
+    <string name="app_copy_package">Paketname kopieren</string>
+    <string name="app_no_launcher">Diese App hat keinen Startbildschirm</string>
+    <string name="copied_to_clipboard">Kopiert: %1$s</string>
+    <string name="stats_title">Statistik</string>
+    <string name="stats_body">Installierte Apps: %1$d\nKlone: %2$d\nVeraltete Klone: %3$d\nAngeheftete Apps: %4$d\nGesamte APK-Größe: %5$s\nKlon-APK-Größe: %6$s</string>
 </resources>

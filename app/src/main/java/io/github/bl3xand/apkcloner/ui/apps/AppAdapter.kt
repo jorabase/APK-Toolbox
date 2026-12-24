@@ -33,10 +33,12 @@ class AppAdapter(
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val app = getItem(position)
-        holder.binding.textLabel.text = app.label
+        holder.binding.textLabel.text = if (app.isPinned) "★ ${app.label}" else app.label
         holder.binding.textPackage.text = app.packageName
-        // The same third line every list of apps has: the version, with nothing around it.
-        holder.binding.textStatus.text = app.versionName ?: app.versionCode.toString()
+        // Version plus compact storage size and last-used/updated timestamp when available.
+        val versionText = app.versionName ?: app.versionCode.toString()
+        val meta = AppActions.formatStorageMeta(holder.binding.root.context, app)
+        holder.binding.textStatus.text = if (meta != null) "$versionText · $meta" else versionText
         holder.binding.stripes.removeAllViews()
         // The fourth line every list has: where the app comes from.
         holder.binding.textNote.visibility = if (app.origin != null) View.VISIBLE else View.GONE
@@ -57,6 +59,9 @@ class AppAdapter(
     private object Diff : DiffUtil.ItemCallback<ApkSource>() {
         override fun areItemsTheSame(old: ApkSource, new: ApkSource) = old.packageName == new.packageName
         override fun areContentsTheSame(old: ApkSource, new: ApkSource) =
-            old.label == new.label && old.versionCode == new.versionCode && old.versionName == new.versionName && old.origin == new.origin
+            old.label == new.label && old.versionCode == new.versionCode && old.versionName == new.versionName &&
+                old.origin == new.origin && old.apkSizeBytes == new.apkSizeBytes &&
+                old.lastUpdateTime == new.lastUpdateTime && old.lastUsedTime == new.lastUsedTime &&
+                old.isPinned == new.isPinned
     }
 }
