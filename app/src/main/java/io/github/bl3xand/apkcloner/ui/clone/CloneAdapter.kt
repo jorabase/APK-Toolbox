@@ -25,6 +25,13 @@ class CloneAdapter(
     private val onLongClick: (CloneInfo) -> Unit,
 ) : ListAdapter<CloneInfo, CloneAdapter.Holder>(Diff) {
 
+    /** Batch selection: checkboxes show, and a tap ticks instead of opening the clone. */
+    var selecting: Boolean = false
+        set(value) { if (field != value) { field = value; notifyDataSetChanged() } }
+    var selected: Set<String> = emptySet()
+        set(value) { if (field != value) { field = value; notifyDataSetChanged() } }
+    var onToggleSelect: ((CloneInfo) -> Unit)? = null
+
     /** Package of the clone being updated right now, if any. */
     var updating: String? = null
         set(value) {
@@ -80,10 +87,14 @@ class CloneAdapter(
             )
         }
         binding.progress.isVisible = updating == clone.app.packageName
-        binding.root.setOnClickListener { onClick(clone) }
+        binding.checkSelect.isVisible = selecting
+        binding.checkSelect.isChecked = clone.app.packageName in selected
+        binding.root.setOnClickListener {
+            if (selecting) onToggleSelect?.invoke(clone) else onClick(clone)
+        }
         binding.root.setOnLongClickListener {
-            onLongClick(clone)
-            true
+            if (selecting) { onToggleSelect?.invoke(clone); true }
+            else { onLongClick(clone); true }
         }
 
         holder.iconJob?.cancel()

@@ -284,6 +284,17 @@
                             android:text="@string/analyze_pick"
                             app:chipIcon="@drawable/ic_info" />
 
+                        <!-- Batch selection: tick several apps/clones, then clone or export them together. -->
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipBatchSelect"
+                            android:textColor="@color/chip_text"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="@string/batch_select"
+                            android:visibility="gone"
+                            app:chipIcon="@drawable/ic_select" />
+
                         <!-- On the Clones side: check every clone against its original and update those behind. -->
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipClonesRefresh"
@@ -483,6 +494,80 @@
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
         </FrameLayout>
+    </LinearLayout>
+
+    <!-- Batch actions for the ticked apps/clones; replaces nothing, sits above the bottom bar. -->
+    <LinearLayout
+        android:id="@+id/batchBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/colorSurfaceContainer"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/textBatchCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+        <HorizontalScrollView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/buttonBatchAll"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/batch_select_all" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/buttonBatchClone"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/batch_clone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/buttonBatchExport"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/batch_export" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/buttonBatchCancel"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/batch_cancel"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/buttonBatchClose"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/batch_close" />
+
+            </LinearLayout>
+        </HorizontalScrollView>
     </LinearLayout>
 
     <FrameLayout

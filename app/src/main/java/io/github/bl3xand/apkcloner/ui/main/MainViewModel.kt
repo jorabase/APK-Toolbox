@@ -22,6 +22,8 @@ import io.github.bl3xand.apkcloner.sources.data.SourcesRepository
 import io.github.bl3xand.apkcloner.ui.apps.ApkOutput
 import io.github.bl3xand.apkcloner.ui.apps.CloneController
 import io.github.bl3xand.apkcloner.ui.apps.ClonesFilter
+import io.github.bl3xand.apkcloner.merge.SplitLoader
+import io.github.bl3xand.apkcloner.merge.SplitMerger
 import io.github.bl3xand.apkcloner.ui.split.SplitController
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -320,6 +322,172 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             rebuildPercent = null
         }
     }
+
+    // ---- Batch selection, clone and export ---------------------------------------------
+
+    @Volatile private var batchCancelled = false
+
+    fun setBatchSelecting(on: Boolean) {
+        if (_uiState.value.batchRunning) return
+        _uiState.update { it.copy(batchSelecting = on, batchSelected = if (on) it.batchSelected else emptySet()) }
+    }
+
+    fun toggleBatchSelected(packageName: String) {
+        _uiState.update {
+            it.copy(batchSelected = if (packageName in it.batchSelected) it.batchSelected - packageName else it.batchSelected + packageName)
+        }
+    }
+
+    /** Ticks everything the current list shows, or clears the ticks when all are ticked. */
+    fun toggleBatchSelectAll() {
+        val visible = (if (tab == MainTabs.CLONES) _uiState.value.clones.map { it.app.packageName }
+            else _uiState.value.apps.map { it.packageName }).toSet()
+        _uiState.update {
+            it.copy(batchSelected = if (visible.isNotEmpty() && visible.all { pkg -> pkg in it.batchSelected }) emptySet() else visible)
+        }
+    }
+
+    fun cancelBatch() { batchCancelled = true }
+
+    /** The ticked rows as sources: an installed app itself; a clone exports as itself but clones from its original. */
+    private fun batchSources(forClone: Boolean): List<ApkSource> {
+        val selected = _uiState.value.batchSelected
+        val result = LinkedHashMap<String, ApkSource>()
+        for (app in allApps) if (app.packageName in selected) result[app.packageName] = app
+        for (clone in allClones) if (clone.app.packageName in selected) {
+            val source = if (forClone) clone.original else clone.app
+            if (source != null) result[source.packageName] = source
+        }
+        return result.values.toList()
+    }
+
+    /**
+     * Clones every ticked app one after another: next free clone package, number badge,
+     * install prompt per app as Android requires. A failure does not stop the queue;
+     * the summary at the end names what worked and what did not.
+     */
+    fun batchClone() {
+        if (_uiState.value.batchRunning || _uiState.value.updatingClone != null) return
+        val sources = batchSources(forClone = true)
+        if (sources.isEmpty()) { _events.tryEmit(MainEvent.Message(R.string.batch_none_selected)); return }
+        batchCancelled = false
+        val batchOutput = File(tempDir, "batch-clone")
+        viewModelScope.launch(Dispatchers.IO) {
+            _uiState.update { it.copy(batchRunning = true, batchStatus = "0/${sources.size}") }
+            val taken = (allApps.map { it.packageName } + allClones.map { it.app.packageName }).toMutableSet()
+            val done = mutableListOf<String>()
+            val failed = mutableListOf<String>()
+            for ((index, source) in sources.withIndex()) {
+                if (batchCancelled) break
+                _uiState.update { it.copy(batchStatus = "${index + 1}/${sources.size} ${source.label}") }
+                val (target, number) = ClonePackages.nextFree(source.packageName, taken)
+                taken += target
+                try {
+                    IconStyles.save(getApplication(), target, BadgeStyle.NUMBER)
+                    val request = source.cloneRequest(
+                        target, ClonePackages.label(source.label, number), true,
+                        badgeStyle = BadgeStyle.NUMBER,
+                    )
+                    output.install(cloner.clone(request, batchOutput) { })
+                    done += source.label
+                    AppLog.info("Batch clone ${index + 1}/${sources.size}: ${source.packageName} as $target")
+                } catch (e: Exception) {
+                    AppLog.error("Batch clone of ${source.packageName} failed", e)
+                    failed += "${source.label}: ${e.message ?: e.javaClass.simpleName}"
+                } finally {
+                    batchOutput.deleteRecursively()
+                }
+            }
+            _uiState.update { it.copy(batchRunning = false, batchStatus = null, batchSelecting = false, batchSelected = emptySet()) }
+            val summary = buildString {
+                append("${done.size}/${sources.size}")
+                if (batchCancelled) append(" (cancelled)")
+                if (failed.isNotEmpty()) append("\n").append(failed.joinToString("\n"))
+            }
+            _events.tryEmit(MainEvent.Message(R.string.batch_summary, summary))
+            refresh()
+        }
+    }
+
+    /**
+     * Exports every ticked app into the chosen folder, one after another: an .apks archive
+     * of all parts, or one merged single .apk when [single]. Failures are collected and
+     * named in the summary; the queue only stops when cancelled between apps.
+     */
+    fun batchExport(treeUri: android.net.Uri, single: Boolean) {
+        if (_uiState.value.batchRunning) return
+        val sources = batchSources(forClone = false)
+        if (sources.isEmpty()) { _events.tryEmit(MainEvent.Message(R.string.batch_none_selected)); return }
+        batchCancelled = false
+        val application = getApplication<Application>()
+        val workDir = File(tempDir, "batch-export")
+        viewModelScope.launch(Dispatchers.IO) {
+            _uiState.update { it.copy(batchRunning = true, batchStatus = "0/${sources.size}") }
+            val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(
+                treeUri, android.provider.DocumentsContract.getTreeDocumentId(treeUri),
+            )
+            val done = mutableListOf<String>()
+            val failed = mutableListOf<String>()
+            for ((index, source) in sources.withIndex()) {
+                if (batchCancelled) break
+                _uiState.update { it.copy(batchStatus = "${index + 1}/${sources.size} ${source.label}") }
+                try {
+                    val safe = source.label.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { source.packageName }
+                    val version = source.versionName?.let { "-$it" }.orEmpty()
+                    val name = if (single) "$safe$version.apk" else "$safe$version.apks"
+                    val mime = if (single) "application/vnd.android.package-archive" else "application/octet-stream"
+                    val document = android.provider.DocumentsContract.createDocument(
+                        application.contentResolver, parent, mime, name,
+                    ) ?: error("Cannot create $name")
+                    val stream = application.contentResolver.openOutputStream(document, "wt")
+                    checkNotNull(stream) { "Cannot open $name" }.use { out ->
+                        if (single) writeSingleApk(source, workDir, out) else writeApksArchive(source, out)
+                    }
+                    done += source.label
+                    AppLog.info("Batch export ${index + 1}/${sources.size}: ${source.packageName} as $name")
+                } catch (e: Exception) {
+                    AppLog.error("Batch export of ${source.packageName} failed", e)
+                    failed += "${source.label}: ${e.message ?: e.javaClass.simpleName}"
+                } finally {
+                    workDir.deleteRecursively()
+                }
+            }
+            _uiState.update { it.copy(batchRunning = false, batchStatus = null, batchSelecting = false, batchSelected = emptySet()) }
+            val summary = buildString {
+                append("${done.size}/${sources.size}")
+                if (batchCancelled) append(" (cancelled)")
+                if (failed.isNotEmpty()) append("\n").append(failed.joinToString("\n"))
+            }
+            _events.tryEmit(MainEvent.Message(R.string.batch_summary, summary))
+        }
+    }
+
+    /** All parts of [source] as one .apks zip; a single-APK app is still zipped so the set is uniform. */
+    private fun writeApksArchive(source: ApkSource, out: java.io.OutputStream) {
+        java.util.zip.ZipOutputStream(out).use { zip ->
+            zip.setLevel(0)
+            source.apkPaths.forEachIndexed { index, path ->
+                val file = File(path)
+                zip.putNextEntry(java.util.zip.ZipEntry(if (index == 0) "base.apk" else file.name))
+                file.inputStream().use { it.copyTo(zip, 1 shl 16) }
+                zip.closeEntry()
+            }
+        }
+    }
+
+    /** One installable .apk: copied as-is when there is one part, merged and re-signed when split. */
+    private fun writeSingleApk(source: ApkSource, workDir: File, out: java.io.OutputStream) {
+        if (source.apkPaths.size <= 1) {
+            File(source.apkPaths.first()).inputStream().use { it.copyTo(out, 1 shl 16) }
+            return
+        }
+        val splitSource = SplitLoader(getApplication()).fromInstalled(source)
+        val result = SplitMerger(cloner).merge(
+            splitSource, splitSource.entries.map { it.name }.toSet(), sign = true, force = false, workDir,
+        ) { }
+        result.apk.inputStream().use { it.copyTo(out, 1 shl 16) }
+    }
+
 
     fun refresh() {
         if (!_uiState.value.permissionsGranted) return

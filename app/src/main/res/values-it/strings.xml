@@ -262,4 +262,25 @@
     <string name="analyze_dangerous">pericoloso</string>
     <string name="analyze_none">Nessuno</string>
     <string name="analyze_unknown">Sconosciuto</string>
+    <string name="batch_select">Select</string>
+    <string name="batch_selected_count">%1$d selected</string>
+    <string name="batch_select_all">Select all</string>
+    <string name="batch_clone">Clone selected</string>
+    <string name="batch_export">Export selected</string>
+    <string name="batch_export_apks">Export as .apks archives</string>
+    <string name="batch_export_single">Export as single APKs</string>
+    <string name="batch_cancel">Cancel queue</string>
+    <string name="batch_close">Close</string>
+    <string name="batch_summary">Batch done: %1$s</string>
+    <string name="batch_none_selected">Nothing is selected</string>
+    <string name="backup_title">Backup and restore</string>
+    <string name="backup_create">Create backup</string>
+    <string name="backup_restore">Restore from backup</string>
+    <string name="backup_note">One file with the Sources list, settings, icon styles and custom icon pictures. Signing keys and passwords are NOT backed up: export the key separately above, or clones signed with it cannot be updated in place on a new phone.</string>
+    <string name="backup_done">Backup created</string>
+    <string name="backup_restored">Backup restored: %1$s</string>
+    <string name="backup_failed">Backup failed: %1$s</string>
+    <string name="backup_merge">Merge with current</string>
+    <string name="backup_replace">Replace current</string>
+    <string name="backup_choose">Restore this backup? %1$s</string>
 </resources>

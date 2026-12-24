@@ -34,7 +34,9 @@ import io.github.bl3xand.apkcloner.settings.InstallMethod
 import io.github.bl3xand.apkcloner.shizuku.ShizukuBridge
 import io.github.bl3xand.apkcloner.shizuku.ShizukuState
 import io.github.bl3xand.apkcloner.sources.data.SourcesRepository
+import io.github.bl3xand.apkcloner.data.AppBackup
 import io.github.bl3xand.apkcloner.sources.ui.PickItem
+import io.github.bl3xand.apkcloner.sources.ui.SheetAction
 import io.github.bl3xand.apkcloner.sources.ui.SourcesDialogs
 import io.github.bl3xand.apkcloner.sources.ui.SourcesSettingsSheet
 import io.github.bl3xand.apkcloner.sources.ui.showLogSheet
@@ -91,6 +93,68 @@ class SettingsSheet : BottomSheetDialogFragment() {
         exportPassword = null
         if (uri != null && password != null) keyAction(R.string.key_exported) {
             requireContext().contentResolver.openOutputStream(uri, "wt")!!.use { keys.export(it, password) }
+        }
+    }
+
+    private val createBackupFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@registerForActivityResult
+        viewLifecycleOwner.lifecycleScope.launch {
+            val error = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = AppBackup.build(requireContext())
+                    requireContext().contentResolver.openOutputStream(uri, "wt")!!.use {
+                        it.write(json.toByteArray())
+                    }
+                }.exceptionOrNull()
+            }
+            if (error == null) AppLog.info("Backup created") else AppLog.error("Creating backup failed", error)
+            Messages.show(
+                if (error == null) getString(R.string.backup_done)
+                else getString(R.string.backup_failed, error.message ?: error.javaClass.simpleName),
+            )
+        }
+    }
+
+    private val restoreBackupFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        viewLifecycleOwner.lifecycleScope.launch {
+            // Read and fully validate first: a bad file changes nothing.
+            val parsed = withContext(Dispatchers.IO) {
+                runCatching {
+                    val text = requireContext().contentResolver.openInputStream(uri)!!
+                        .bufferedReader().use { it.readText() }
+                    AppBackup.parse(text)
+                }
+            }
+            parsed.onFailure { error ->
+                AppLog.warn("Backup file rejected: ${error.message}")
+                Messages.show(getString(R.string.backup_failed, error.message ?: error.javaClass.simpleName))
+            }.onSuccess { backup ->
+                fun restore(replace: Boolean) {
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching { AppBackup.apply(requireContext(), backup, replace) }
+                        }
+                        result.onSuccess { summary ->
+                            Messages.show(getString(R.string.backup_restored, summary))
+                            render()
+                        }.onFailure { error ->
+                            AppLog.error("Restoring backup failed", error)
+                            Messages.show(getString(R.string.backup_failed, error.message ?: error.javaClass.simpleName))
+                        }
+                    }
+                }
+                SourcesDialogs(requireContext()).showActions(
+                    getString(
+                        R.string.backup_choose,
+                        "${backup.trackedApps} tracked · ${backup.iconStyles} icon styles · ${backup.customIcons} custom icons",
+                    ),
+                    listOf(
+                        SheetAction(R.drawable.ic_add, getString(R.string.backup_merge)) { restore(false) },
+                        SheetAction(R.drawable.ic_delete, getString(R.string.backup_replace), danger = true) { restore(true) },
+                    ),
+                )
+            }
         }
     }
 
@@ -199,6 +263,8 @@ class SettingsSheet : BottomSheetDialogFragment() {
                 saveLogFile.launch(fileName)
             }
         }
+        binding.buttonBackupCreate.setOnClickListener { createBackupFile.launch("apk-toolbox-max-backup.json") }
+        binding.buttonBackupRestore.setOnClickListener { restoreBackupFile.launch(arrayOf("application/json", "*/*")) }
         binding.buttonSourcesSettings.setOnClickListener {
             if (parentFragmentManager.findFragmentByTag(SourcesSettingsSheet.TAG) == null) {
                 SourcesSettingsSheet().show(parentFragmentManager, SourcesSettingsSheet.TAG)

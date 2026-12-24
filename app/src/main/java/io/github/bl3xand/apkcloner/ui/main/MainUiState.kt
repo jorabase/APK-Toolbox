@@ -18,6 +18,12 @@ data class MainUiState(
     val uninstallingClone: String? = null,
     /** How many installed clones are behind their original, whatever the search shows. */
     val outdatedClones: Int = 0,
+    /** Batch selection on the Installed/Clones lists: checkboxes instead of opening rows. */
+    val batchSelecting: Boolean = false,
+    val batchSelected: Set<String> = emptySet(),
+    /** A batch clone/export queue is running; [batchStatus] says where it is ("2/5 Name"). */
+    val batchRunning: Boolean = false,
+    val batchStatus: String? = null,
 ) {
     val permissionsGranted: Boolean get() = hasFileAccess && canInstall
 }

@@ -73,6 +73,12 @@ class MainActivity : AppCompatActivity() {
     private val pickToAnalyze = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.analyzeFile(uri)
     }
+    private val pickBatchFolderApks = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) viewModel.batchExport(uri, single = false)
+    }
+    private val pickBatchFolderSingle = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) viewModel.batchExport(uri, single = true)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -95,6 +101,7 @@ class MainActivity : AppCompatActivity() {
             io.github.bl3xand.apkcloner.ui.analyze.AnalyzeSheet.showInstalled(supportFragmentManager, app.packageName)
         }
         val appAdapter = AppAdapter(icons, viewModel.cloning::select, analyzeApp)
+        appAdapter.onToggleSelect = { viewModel.toggleBatchSelected(it.packageName) }
         val cloneAdapter = CloneAdapter(
             icons,
             onClick = { clone ->
@@ -114,6 +121,7 @@ class MainActivity : AppCompatActivity() {
         )
         val installAdapter = AppAdapter(icons, { viewModel.splits.selectApp(it, SplitMode.EXPORT) }, analyzeApp)
         val splitAdapter = AppAdapter(icons, { viewModel.splits.selectApp(it, SplitMode.MERGE) }, analyzeApp)
+        cloneAdapter.onToggleSelect = { viewModel.toggleBatchSelected(it.app.packageName) }
         binding.listApps.adapter = appAdapter
         binding.listInstall.adapter = installAdapter
         binding.listSplit.adapter = splitAdapter
@@ -123,7 +131,9 @@ class MainActivity : AppCompatActivity() {
         sourcesTab = SourcesTab(this, binding)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (!sourcesTab.onBackPressed()) {
+                if (viewModel.uiState.value.batchSelecting && !viewModel.uiState.value.batchRunning) {
+                    viewModel.setBatchSelecting(false)
+                } else if (!sourcesTab.onBackPressed()) {
                     isEnabled = false
                     onBackPressedDispatcher.onBackPressed()
                     isEnabled = true
@@ -169,6 +179,26 @@ class MainActivity : AppCompatActivity() {
         binding.swipeClones.setOnRefreshListener { viewModel.refreshClones() }
         binding.chipSystem.setOnCheckedChangeListener { _, checked -> viewModel.setShowSystem(checked) }
         binding.chipAnalyze.setOnClickListener { pickToAnalyze.launch(arrayOf("*/*")) }
+        binding.chipBatchSelect.setOnClickListener {
+            viewModel.setBatchSelecting(!viewModel.uiState.value.batchSelecting)
+        }
+        binding.buttonBatchAll.setOnClickListener { viewModel.toggleBatchSelectAll() }
+        binding.buttonBatchClone.setOnClickListener { viewModel.batchClone() }
+        binding.buttonBatchCancel.setOnClickListener { viewModel.cancelBatch() }
+        binding.buttonBatchClose.setOnClickListener { viewModel.setBatchSelecting(false) }
+        binding.buttonBatchExport.setOnClickListener {
+            SourcesDialogs(this).showActions(
+                getString(R.string.batch_export),
+                listOf(
+                    SheetAction(R.drawable.ic_download, getString(R.string.batch_export_apks)) {
+                        pickBatchFolderApks.launch(null)
+                    },
+                    SheetAction(R.drawable.ic_download, getString(R.string.batch_export_single)) {
+                        pickBatchFolderSingle.launch(null)
+                    },
+                ),
+            )
+        }
         binding.chipClonesFilter.setOnClickListener {
             lifecycleScope.launch { askClonesFilter(viewModel.clonesFilter)?.let(::applyClonesFilter) }
         }
@@ -215,6 +245,10 @@ class MainActivity : AppCompatActivity() {
                         splitAdapter.submitList(state.splitApps)
                         cloneAdapter.submitList(state.clones)
                         cloneAdapter.updating = state.updatingClone
+                        appAdapter.selecting = state.batchSelecting
+                        appAdapter.selected = state.batchSelected
+                        cloneAdapter.selecting = state.batchSelecting
+                        cloneAdapter.selected = state.batchSelected
                     }
                 }
                 launch { viewModel.events.collect(::handle) }
@@ -332,6 +366,19 @@ class MainActivity : AppCompatActivity() {
         binding.chipClonesFilter.isVisible = tab == MainTabs.CLONES
         binding.chipClonesClearFilter.isVisible = tab == MainTabs.CLONES && !viewModel.clonesFilter.isNeutral
         binding.chipClonesRefresh.isEnabled = state.updatingClone == null
+        binding.chipBatchSelect.isVisible = tab == MainTabs.APPS || tab == MainTabs.CLONES
+        binding.chipBatchSelect.isChecked = state.batchSelecting
+        binding.batchBar.isVisible = state.batchSelecting || state.batchRunning
+        binding.textBatchCount.text = state.batchStatus
+            ?: getString(R.string.batch_selected_count, state.batchSelected.size)
+        binding.buttonBatchAll.isVisible = !state.batchRunning
+        binding.buttonBatchClone.isVisible = !state.batchRunning
+        binding.buttonBatchExport.isVisible = !state.batchRunning
+        binding.buttonBatchClose.isVisible = !state.batchRunning
+        binding.buttonBatchCancel.isVisible = state.batchRunning
+        val hasSelection = state.batchSelected.isNotEmpty()
+        binding.buttonBatchClone.isEnabled = hasSelection
+        binding.buttonBatchExport.isEnabled = hasSelection
         binding.listApps.isVisible = appsTab
         binding.swipeClones.isVisible = tab == MainTabs.CLONES
         binding.listInstall.isVisible = tab == MainTabs.INSTALL
@@ -345,7 +392,7 @@ class MainActivity : AppCompatActivity() {
             MainTabs.SPLIT -> getString(R.string.button_pick_split)
             else -> getString(R.string.button_pick_apk)
         }
-        binding.progress.isVisible = state.loading || (tab == MainTabs.CLONES && state.updatingClone != null)
+        binding.progress.isVisible = state.loading || state.batchRunning || (tab == MainTabs.CLONES && state.updatingClone != null)
         // A rebuild in progress fills the bar with its real percent; loading keeps the plain run.
         binding.progress.show(
             state.loading || (tab == MainTabs.CLONES && state.updatingClone != null),

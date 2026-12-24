@@ -17,6 +17,13 @@ class AppAdapter(
     private val onLongClick: ((ApkSource) -> Unit)? = null,
 ) : ListAdapter<ApkSource, AppAdapter.Holder>(Diff) {
 
+    /** Batch selection: checkboxes show, and a tap ticks instead of opening the app. */
+    var selecting: Boolean = false
+        set(value) { if (field != value) { field = value; notifyDataSetChanged() } }
+    var selected: Set<String> = emptySet()
+        set(value) { if (field != value) { field = value; notifyDataSetChanged() } }
+    var onToggleSelect: ((ApkSource) -> Unit)? = null
+
     class Holder(val binding: ItemAppBinding) : RecyclerView.ViewHolder(binding.root) {
         var iconJob: Job? = null
     }
@@ -34,9 +41,14 @@ class AppAdapter(
         // The fourth line every list has: where the app comes from.
         holder.binding.textNote.visibility = if (app.origin != null) View.VISIBLE else View.GONE
         holder.binding.textNote.text = app.origin
-        holder.binding.root.setOnClickListener { onClick(app) }
+        holder.binding.checkSelect.visibility = if (selecting) View.VISIBLE else View.GONE
+        holder.binding.checkSelect.isChecked = app.packageName in selected
+        holder.binding.root.setOnClickListener {
+            if (selecting) onToggleSelect?.invoke(app) else onClick(app)
+        }
         holder.binding.root.setOnLongClickListener {
-            onLongClick?.let { it(app); true } ?: false
+            if (selecting) { onToggleSelect?.invoke(app); true }
+            else onLongClick?.let { it(app); true } ?: false
         }
         holder.iconJob?.cancel()
         holder.iconJob = icons.load(app, holder.binding.imageIcon)
