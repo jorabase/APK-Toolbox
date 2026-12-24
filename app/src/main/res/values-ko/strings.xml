@@ -158,6 +158,11 @@
     <string name="clone_style_ring">링</string>
     <string name="clone_style_number">번호</string>
     <string name="clone_style_letter">문자</string>
+    <string name="clone_another">클론 하나 더 만들기</string>
+    <string name="clone_another_message">클론 %1$d이(가) 숫자 배지와 함께 %2$s(으)로 기존 클론 옆에 만들어집니다. 자체 데이터를 가진 별도 앱입니다. 소스는 추적 중인 클론 하나만 최신으로 유지하며, 이 새 클론은 설치된 원본 앱에서 업데이트됩니다.</string>
+    <string name="clone_another_no_original">원본 앱이 설치되어 있지 않아 여기서는 클론을 더 만들 수 없습니다. 먼저 원본을 설치하거나, 최신 릴리스를 다운로드할 수 있는 소스의 앱 페이지에서 클론을 만드세요.</string>
+    <string name="clone_will_be_number">클론 %1$d이(가) 됩니다</string>
+    <string name="app_up_to_date">최신 상태</string>
     <string name="clone_custom_icon_unsupported">이 앱의 아이콘은 벡터로 그려져 있어 사진을 넣을 수 없습니다. 대신 선택한 스타일(기본값은 번호 배지)로 복제본을 표시해 원본과 구별되게 합니다.</string>
     <string name="clone_rename_alias">클론 이름으로 주소 지정</string>
     <string name="merge_too_large">이 앱은 기기에서 병합할 수 없습니다: 리소스 테이블(%1$d MB)이 Android가 앱에 주는 것보다 많은 메모리를 요구합니다. 필요 없는 분할의 선택을 해제하면 도움이 될 수 있습니다; 아니면 컴퓨터에서 병합하세요.</string>

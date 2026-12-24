@@ -11,6 +11,8 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Environment
 import androidx.core.content.FileProvider
+import io.github.bl3xand.apkcloner.clone.BadgeStyle
+import io.github.bl3xand.apkcloner.clone.ClonePackages
 import io.github.bl3xand.apkcloner.clone.build.ApkCloner
 import io.github.bl3xand.apkcloner.clone.CloneRequest
 import io.github.bl3xand.apkcloner.install.InstallCoordinator
@@ -826,6 +828,57 @@ class SourcesInstaller private constructor(private val context: Context) {
         }
     }
 
+    /**
+     * Makes one more clone of [id] next to the one there is: the first free clone package
+     * (`.clone2`, `.clone3`, ...), named and badged with its number, with the permissions
+     * and patches the tracked clone is made with. Built from the installed original when
+     * there is one, else from the latest release. The tracked app is left exactly as it
+     * was - the source keeps only its one clone up to date, and this new one is updated
+     * from the installed original like any untracked clone. False when it did not install.
+     */
+    suspend fun makeAnotherClone(id: String): Boolean = withContext(Dispatchers.IO) {
+        val entry = repo.entry(id) ?: return@withContext false
+        val taken = runCatching {
+            packageManager.getInstalledPackages(0).mapTo(HashSet()) { it.packageName }
+        }.getOrDefault(emptySet())
+        val (target, number) = ClonePackages.nextFree(id, taken)
+        io.github.bl3xand.apkcloner.data.IconStyles.save(context, target, BadgeStyle.NUMBER)
+        val name = ClonePackages.label(entry.name, number)
+        val installedVersionBefore = entry.app.installedVersion
+        repo.setDownload(id, DownloadState(-1.0))
+        try {
+            val original = repo.installedInfo(id)?.applicationInfo
+            val apks = if (original != null) {
+                AppLog.info("$id: another clone $target is made from the installed app, nothing is downloaded")
+                listOf(File(original.sourceDir)) + original.splitSourceDirs.orEmpty().map(::File)
+            } else {
+                val downloaded = downloadApp(entry.app, background = false)
+                val files = if (downloaded.dir != null) {
+                    orderApks(
+                        downloaded.dir.walkTopDown().filter { it.isFile && it.name.lowercase().endsWith(".apk") }.toMutableList(),
+                        downloaded.appId, downloaded.splitSet,
+                    )
+                } else mutableListOf(downloaded.file)
+                if (files.isEmpty()) throw NoApkError()
+                verifySignatures(entry, apkCertHashes(files), prompts = null, asClone = true)
+                files
+            }
+            val pretendPlay = settings.shizukuPretendToBeGooglePlay ||
+                entry.app.settings.getBool(SettingKeys.PRETEND_GOOGLE_PLAY)
+            installFiles(id, target, cloneOf(entry, apks, target, name), background = false, pretendPlay = pretendPlay)
+        } finally {
+            // Installing says the tracked app is at its latest version; that is about the
+            // clone the source keeps, not this one, so what was recorded is put back.
+            repo.entry(id)?.let {
+                if (it.app.installedVersion != installedVersionBefore) {
+                    repo.saveApps(listOf(it.app.copy(installedVersion = installedVersionBefore)))
+                }
+            }
+            cloneDir(id).deleteRecursively()
+            repo.setDownload(id, null)
+        }
+    }
+
     private fun cloneDir(id: String) = File(repo.apkDir, "$id-clone")
 
     /**
@@ -833,7 +886,13 @@ class SourcesInstaller private constructor(private val context: Context) {
      * package, without the permissions that were taken away, signed with the key the installed
      * clone has so that it goes over it and the data stays.
      */
-    private fun cloneOf(entry: AppEntry, apks: List<File>, target: String): List<File> {
+    private fun cloneOf(
+        entry: AppEntry,
+        apks: List<File>,
+        target: String,
+        /** The name for a clone made next to the tracked one; null keeps the set-up name. */
+        nameOverride: String? = null,
+    ): List<File> {
         var app = entry.app
         val cloner = ApkCloner(context)
         // Only a clone made here can be updated: anything else under that package is signed by someone else.
@@ -866,7 +925,7 @@ class SourcesInstaller private constructor(private val context: Context) {
             publicSourceDir = apks.first().path
         }
         AppLog.info("Building ${app.id} ${app.latestVersion} as the clone $target, without: ${removed.sorted().joinToString().ifEmpty { "-" }}, with patches: ${app.clonePatches.sorted().joinToString().ifEmpty { "-" }}")
-        val name = app.settings.getStringOrNull(SettingKeys.CLONE_NAME)?.takeIf { it.isNotBlank() }
+        val name = nameOverride ?: app.settings.getStringOrNull(SettingKeys.CLONE_NAME)?.takeIf { it.isNotBlank() }
         keepOriginalManifest(app, apks.first(), info?.versionCode ?: 0)
         return cloner.clone(CloneRequest(apks, target, name, key, icon, removed, app.clonePatches, customIcon, badgeStyle), cloneDir(app.id)) { percent ->
             // The build phase takes the download's place in the row: 90 is where the download

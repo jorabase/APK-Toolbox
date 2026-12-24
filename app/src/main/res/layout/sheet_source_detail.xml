@@ -99,6 +99,17 @@
             android:visibility="gone"
             app:icon="@drawable/ic_copy" />
 
+        <!-- One more clone of the same app, next to the one there is. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonMakeAnotherClone"
+            style="@style/Widget.ApkCloner.Button.Action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/clone_another"
+            android:visibility="gone"
+            app:icon="@drawable/ic_copy" />
+
         <!-- Keeps the app at the version it has. The switch brings 8dp of its own on each side;
              the bottom margin takes it back, as far as it goes without cutting into the switch. -->
         <com.google.android.material.materialswitch.MaterialSwitch

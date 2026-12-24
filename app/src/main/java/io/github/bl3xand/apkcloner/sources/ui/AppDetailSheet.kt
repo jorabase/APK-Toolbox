@@ -26,9 +26,11 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.divider.MaterialDivider
 import com.google.android.material.textfield.TextInputEditText
 import io.github.bl3xand.apkcloner.R
+import io.github.bl3xand.apkcloner.clone.ClonePackages
 import io.github.bl3xand.apkcloner.clone.CloneRequest
 import io.github.bl3xand.apkcloner.databinding.SheetSourceDetailBinding
 import io.github.bl3xand.apkcloner.sources.core.ApkFilter
+import io.github.bl3xand.apkcloner.sources.core.compareVersionsNumerically
 import io.github.bl3xand.apkcloner.sources.core.Tr
 import io.github.bl3xand.apkcloner.sources.core.formatBytes
 import io.github.bl3xand.apkcloner.sources.data.AppEntry
@@ -421,6 +423,34 @@ class AppDetailSheet : BottomSheetDialogFragment() {
                 if (active) viewModel.backToOriginal(appId) else viewModel.setCloneMode(appId, true)
             }
         }
+
+        // One more clone next to the one there is. Shown once a clone exists - the
+        // tracked one, or any clone already on the device - and it makes the next free
+        // number. The source keeps only its one tracked clone up to date; the new one
+        // is updated from the installed original, which the message says.
+        val taken = runCatching {
+            context.packageManager.getInstalledPackages(0).mapTo(HashSet()) { it.packageName }
+        }.getOrDefault(emptySet())
+        val (nextTarget, nextNumber) = ClonePackages.nextFree(app.id, taken)
+        binding.buttonMakeAnotherClone.isVisible = offered && !draft && (active || nextNumber > 1)
+        binding.buttonMakeAnotherClone.isEnabled = !busy
+        binding.buttonMakeAnotherClone.setOnClickListener {
+            viewLifecycleOwner.lifecycleScope.launch {
+                if (context.confirm(
+                        getString(R.string.clone_another),
+                        getString(R.string.clone_another_message, nextNumber, nextTarget),
+                    )
+                ) {
+                    viewModel.makeAnotherClone(appId)
+                }
+            }
+        }
+        // In a clone setup for the second or third clone, say which number it will be.
+        if (draft) {
+            ClonePackages.numberOf(app.id, app.cloneTarget.orEmpty())?.takeIf { it > 1 }?.let { number ->
+                options.layoutPackage.helperText = getString(R.string.clone_will_be_number, number)
+            }
+        }
     }
 
     /** Whether the app that is on the device is removed once its clone is installed. */
@@ -596,12 +626,18 @@ class AppDetailSheet : BottomSheetDialogFragment() {
         // A clone that is set up is installed next to whatever is there, so neither the version
         // of that nor a clash of signers stands in its way.
         val cloneAhead = binding.cloneOptions.root.isVisible
-        val canAct = !busy && signInNote == null && !repo.areDownloadsRunning() &&
+        // What is installed is already at or past what the source offers: that is not
+        // an update, and offering it would downgrade the app. Versions that cannot be
+        // compared numerically keep the old behaviour (any difference is offered).
+        val upToDate = installed != null && !conflict && !cloneAhead &&
+            compareVersionsNumerically(installed, app.latestVersion)?.let { it >= 0 } == true
+        val canAct = !busy && signInNote == null && !repo.areDownloadsRunning() && !upToDate &&
             (cloneAhead || (!conflict && (installed == null || installed != app.latestVersion)))
         // A conflict is shown as a fresh install of the added build (the installed one must go
         // first), so the action reads "Install" and is blocked until the clashing build is removed.
         val asInstall = installed == null || conflict || cloneAhead
         val label = when {
+            upToDate -> getString(R.string.app_up_to_date)
             asInstall -> Tr.get(if (trackOnly) "markInstalled" else "install")
             else -> Tr.get(if (trackOnly) "markUpdated" else "update")
         }

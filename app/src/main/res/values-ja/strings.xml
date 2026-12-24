@@ -158,6 +158,11 @@
     <string name="clone_style_ring">リング</string>
     <string name="clone_style_number">番号</string>
     <string name="clone_style_letter">文字</string>
+    <string name="clone_another">もう1つクローンを作成</string>
+    <string name="clone_another_message">クローン %1$d が %2$s として番号バッジ付きで、既存のクローンの隣に作成されます。独自のデータを持つ別のアプリです。ソースが更新するのは追跡中の1つのクローンだけです。この新しいクローンはインストール済みの元のアプリから更新されます。</string>
+    <string name="clone_another_no_original">元のアプリがインストールされていないため、ここからもう1つクローンを作成できません。先に元のアプリをインストールするか、ソースのアプリページから作成してください。そこでは最新リリースをダウンロードして作成できます。</string>
+    <string name="clone_will_be_number">これはクローン %1$d になります</string>
+    <string name="app_up_to_date">最新です</string>
     <string name="clone_custom_icon_unsupported">このアプリのアイコンはベクターで描かれているため、写真を付けることはできません。代わりに選択したスタイル（デフォルトは番号バッジ）でクローンに印を付け、元のアプリと見分けられるようにします。</string>
     <string name="clone_rename_alias">クローン名によるアドレス指定</string>
     <string name="merge_too_large">このアプリは端末では結合できません：リソーステーブル（%1$d MB）が Android がアプリに与えるより多くのメモリを要求します。不要な分割の選択を外せば助かることがあります；だめならコンピュータで結合してください。</string>

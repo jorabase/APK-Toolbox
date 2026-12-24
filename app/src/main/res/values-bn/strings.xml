@@ -159,6 +159,11 @@
     <string name="clone_style_ring">রিং</string>
     <string name="clone_style_number">নম্বর</string>
     <string name="clone_style_letter">অক্ষর</string>
+    <string name="clone_another">আরেকটা clone বানান</string>
+    <string name="clone_another_message">Clone %1$d তৈরি হবে %2$s নামে, নম্বর ব্যাজসহ, আগের clone-এর পাশে। এটা আলাদা অ্যাপ, নিজের data নিয়ে। Source শুধু তার tracked clone-টাই update রাখে; এই নতুন clone update হবে installed original থেকে।</string>
+    <string name="clone_another_no_original">Original অ্যাপটা installed নেই, তাই এখান থেকে আরেকটা clone বানানো যাবে না। আগে original install করুন, অথবা Sources-এ অ্যাপের পেজ থেকে clone বানান — সেখানে latest release download করে বানানো যাবে।</string>
+    <string name="clone_will_be_number">এটা হবে clone %1$d</string>
+    <string name="app_up_to_date">Up to date আছে</string>
     <string name="clone_custom_icon_unsupported">এই অ্যাপের icon vector দিয়ে বানানো, তাই ছবি বসানো যাবে না। তার বদলে বেছে নেওয়া style (না বাছলে নম্বর ব্যাজ) দিয়ে clone-টা চিহ্নিত করা হবে, যাতে আসল অ্যাপ থেকে আলাদা বোঝা যায়।</string>
     <string name="clone_rename_alias">ক্লোনের নামে খোঁজা</string>
     <string name="merge_too_large">এই ডিভাইসে অ্যাপটি merge করা যাবে না: এর resource table (%1$d MB)-এর জন্য Android একটি অ্যাপকে যত memory দেয়, তার চেয়ে বেশি লাগবে। দরকার নেই এমন split বাদ দিলে কাজ হতে পারে; নইলে কম্পিউটারে merge করুন।</string>

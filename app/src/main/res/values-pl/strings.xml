@@ -158,6 +158,11 @@
     <string name="clone_style_ring">Pierścień</string>
     <string name="clone_style_number">Numer</string>
     <string name="clone_style_letter">Litera</string>
+    <string name="clone_another">Utwórz kolejny klon</string>
+    <string name="clone_another_message">Klon %1$d zostanie utworzony jako %2$s ze znaczkiem z numerem, obok istniejącego klonu. To osobna aplikacja z własnymi danymi. Źródło aktualizuje tylko swój jeden śledzony klon; ten nowy klon jest aktualizowany z zainstalowanego oryginału.</string>
+    <string name="clone_another_no_original">Oryginalna aplikacja nie jest zainstalowana, więc nie można utworzyć kolejnego klonu z tego miejsca. Najpierw zainstaluj oryginał albo utwórz klon ze strony aplikacji w Źródłach, gdzie można pobrać najnowszą wersję.</string>
+    <string name="clone_will_be_number">To będzie klon %1$d</string>
+    <string name="app_up_to_date">Aktualna</string>
     <string name="clone_custom_icon_unsupported">Ikona tej aplikacji jest rysowana wektorowo, więc nie można umieścić na niej zdjęcia. Klon zostanie oznaczony wybranym stylem (domyślnie plakietką z numerem), aby różnił się od oryginału.</string>
     <string name="clone_rename_alias">Adresowanie po nazwie klona</string>
     <string name="merge_too_large">Tej aplikacji nie da się scalić na urządzeniu: jej tablice zasobów (%1$d MB) wymagają więcej pamięci, niż Android daje aplikacji. Odznaczenie niepotrzebnych części może pomóc; w innym razie scal ją na komputerze.</string>

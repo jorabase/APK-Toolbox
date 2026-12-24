@@ -11,6 +11,7 @@ import io.github.bl3xand.apkcloner.sources.core.Tr
 import io.github.bl3xand.apkcloner.sources.data.AppEntry
 import io.github.bl3xand.apkcloner.sources.data.DownloadState
 import io.github.bl3xand.apkcloner.sources.data.SourcesRepository
+import io.github.bl3xand.apkcloner.clone.ClonePackages
 import io.github.bl3xand.apkcloner.clone.build.ApkCloner
 import io.github.bl3xand.apkcloner.data.AppRepository
 import io.github.bl3xand.apkcloner.sources.data.certHashesOf
@@ -108,20 +109,56 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
      */
     @Synchronized
     private fun trackSelfOnce() {
-        if (settings.selfTracked) return
         val self = getApplication<Application>().packageName
+        repairSelfEntry(self)
+        if (settings.selfTracked) return
         if (repo.entry(self) == null) {
             val app = SourceRegistry.getAppsByUrlNaive(listOf(SELF_URL)).first.firstOrNull() ?: return
             // A release holds one APK for each kind of processor and one for all of them: the
             // one for this device is the one to take, or the only one of an older release.
             val abi = Regex.escape(Build.SUPPORTED_ABIS.firstOrNull().orEmpty())
             repo.saveApps(
-                listOf(app.copy(id = self, allowIdChange = false).withSetting("apkFilterRegEx", "$abi\\.apk$|APK-Toolbox-[0-9.]+\\.apk$")),
+                listOf(
+                    app.copy(id = self, allowIdChange = false)
+                        // Assets are named app-<abi>-release.apk: the abi is in the
+                        // middle of the name, not at its end. A pattern anchored to
+                        // "<abi>.apk$" matches nothing, every check then fails and
+                        // the latest version stays stuck at whatever it first was.
+                        .withSetting("apkFilterRegEx", selfApkFilter(abi))
+                        // This app's own releases are offered at once, whatever
+                        // minimum update age is set for everything else.
+                        .withSetting("minimumUpdateAgeDays", "0"),
+                ),
                 onlyIfExists = false,
             )
             AppLog.info("Added this app to the tracked ones, from $SELF_URL")
         }
         settings.selfTracked = true
+    }
+
+    /** The release file of this app for this device; see [trackSelfOnce]. */
+    private fun selfApkFilter(abi: String) = "$abi.*\\.apk$|APK-Toolbox-[0-9.]+\\.apk$"
+
+    /**
+     * Puts right a self entry stored by an older version: its file filter matched no
+     * release asset (so checks failed and the latest version never moved), and it had
+     * no exemption from the minimum update age.
+     */
+    private fun repairSelfEntry(self: String) {
+        val entry = repo.entry(self) ?: return
+        val abi = Regex.escape(Build.SUPPORTED_ABIS.firstOrNull().orEmpty())
+        var app = entry.app
+        val filter = app.additionalSettings["apkFilterRegEx"] as? String
+        if (filter != null && filter != selfApkFilter(abi) && filter.contains("\\.apk$|APK-Toolbox")) {
+            app = app.withSetting("apkFilterRegEx", selfApkFilter(abi))
+        }
+        if (app.additionalSettings["minimumUpdateAgeDays"] == null) {
+            app = app.withSetting("minimumUpdateAgeDays", "0")
+        }
+        if (app !== entry.app) {
+            repo.saveApps(listOf(app))
+            AppLog.info("Repaired the tracked entry of this app itself")
+        }
     }
 
     /** Re-reads the stored apps and the state of their installed copies. */
@@ -366,10 +403,31 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
         if (on) {
             val context = getApplication<Application>()
             val clones = runCatching { AppRepository(context, ApkCloner(context)).clonesOf(id) }.getOrDefault(emptyMap())
-            val existing = clones.entries.firstOrNull { it.key == existingClone } ?: clones.entries.firstOrNull()
+            // The first clone is the one a source keeps up to date; later ones stay their
+            // own apps, updated from the installed original.
+            val existing = clones.entries.firstOrNull { it.key == existingClone }
+                ?: clones.entries.minByOrNull { ClonePackages.numberOf(id, it.key) ?: Int.MAX_VALUE }
             // Without a clone to take over this only sets one up: nothing about the app changes
-            // until the clone is installed.
-            updated = updated.withSetting(SettingKeys.CLONE_PACKAGE, existing?.key ?: "$id.clone")
+            // until the clone is installed. The package offered is the first free clone
+            // slot, so a taken `.clone` moves the setup on to `.clone2` instead of
+            // landing on the app that is already there.
+            val taken = runCatching {
+                context.packageManager.getInstalledPackages(0).mapTo(HashSet()) { it.packageName }
+            }.getOrDefault(emptySet())
+            val (draftTarget, draftNumber) = ClonePackages.nextFree(id, taken)
+            updated = updated.withSetting(
+                SettingKeys.CLONE_PACKAGE,
+                existing?.key ?: draftTarget,
+            )
+            // A second or third clone is told apart by its number unless another mark
+            // is picked in the setup.
+            if (existing == null && draftNumber > 1 &&
+                io.github.bl3xand.apkcloner.data.IconStyles.load(context, draftTarget) == null
+            ) {
+                io.github.bl3xand.apkcloner.data.IconStyles.save(
+                    context, draftTarget, io.github.bl3xand.apkcloner.clone.BadgeStyle.NUMBER,
+                )
+            }
             if (existing != null) {
                 updated = updated.withSetting(SettingKeys.CLONE_ACTIVE, true)
                     .withSetting(SettingKeys.CLONE_BADGE, existing.value.badged)
@@ -600,6 +658,25 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
             if (installed.isNotEmpty()) {
                 _events.tryEmit(SourcesEvent.Message(Tr.get(if (installed.size == 1) "msgInstalledOne" else "appsUpdated")))
                 SourcesNotifications.cancel(getApplication(), SourcesNotifications.ID_UPDATES)
+            }
+        }
+    }
+
+    /**
+     * Makes one more clone of [id] next to the one there is: the first free clone package
+     * with a number badge, built from the installed original or the latest release. The
+     * source keeps only its one tracked clone up to date; the new one is updated from the
+     * installed original, like any untracked clone.
+     */
+    fun makeAnotherClone(id: String) {
+        if (!synchronized(obtaining) { obtaining.add(id) }) return
+        launchReporting {
+            try {
+                if (installer.makeAnotherClone(id)) {
+                    _events.tryEmit(SourcesEvent.Message(Tr.get("msgInstalledOne")))
+                }
+            } finally {
+                synchronized(obtaining) { obtaining.remove(id) }
             }
         }
     }

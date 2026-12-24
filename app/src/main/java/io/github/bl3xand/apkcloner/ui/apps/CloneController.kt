@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import io.github.bl3xand.apkcloner.R
 import io.github.bl3xand.apkcloner.clone.BadgeStyle
+import io.github.bl3xand.apkcloner.clone.ClonePackages
 import io.github.bl3xand.apkcloner.clone.build.ApkCloner
 import io.github.bl3xand.apkcloner.data.ApkSource
 import io.github.bl3xand.apkcloner.data.AppRepository
@@ -58,15 +59,11 @@ class CloneController(
      */
     fun suggest(source: ApkSource): Pair<String, String> {
         val taken = installedApps().mapTo(HashSet()) { it.packageName }
-        var number = 1
-        while (true) {
-            val suffix = if (number == 1) "" else number.toString()
-            val candidate = "${source.packageName}.clone$suffix"
-            if (candidate !in taken) {
-                return candidate to listOf(source.label, "Clone", suffix).filter { it.isNotEmpty() }.joinToString(" ")
-            }
-            number++
-        }
+        val (candidate, number) = ClonePackages.nextFree(source.packageName, taken)
+        // A second or third clone is told apart by its number unless the user picks
+        // another mark in the sheet.
+        if (number > 1) badgeStyle = BadgeStyle.NUMBER
+        return candidate to ClonePackages.label(source.label, number)
     }
 
     fun select(source: ApkSource) {

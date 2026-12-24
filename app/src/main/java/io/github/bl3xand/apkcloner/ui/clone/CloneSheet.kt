@@ -19,6 +19,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import io.github.bl3xand.apkcloner.R
 import io.github.bl3xand.apkcloner.clone.BadgeStyle
+import io.github.bl3xand.apkcloner.clone.ClonePackages
 import io.github.bl3xand.apkcloner.clone.CloneRequest
 import io.github.bl3xand.apkcloner.clone.build.IconBadger
 import io.github.bl3xand.apkcloner.compat.versionCodeLong
@@ -125,6 +126,10 @@ class CloneSheet : BottomSheetDialogFragment() {
             val (packageName, name) = viewModel.cloning.suggest(source)
             binding.options.editPackage.setText(packageName)
             binding.options.editName.setText(name)
+            // A clone is already there: this one is the next, and says which number it is.
+            ClonePackages.numberOf(source.packageName, packageName)?.takeIf { it > 1 }?.let { number ->
+                binding.options.layoutPackage.helperText = getString(R.string.clone_will_be_number, number)
+            }
         }
 
         settings = AppSettings(requireContext())

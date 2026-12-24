@@ -158,6 +158,11 @@
     <string name="clone_style_ring">Ring</string>
     <string name="clone_style_number">Nummer</string>
     <string name="clone_style_letter">Buchstabe</string>
+    <string name="clone_another">Einen weiteren Klon erstellen</string>
+    <string name="clone_another_message">Klon %1$d wird als %2$s mit Nummern-Abzeichen erstellt, neben dem bereits vorhandenen Klon. Es ist eine eigene App mit eigenen Daten. Eine Quelle hält nur ihren einen verfolgten Klon aktuell; dieser neue Klon wird vom installierten Original aktualisiert.</string>
+    <string name="clone_another_no_original">Die Original-App ist nicht installiert, daher kann hier kein weiterer Klon erstellt werden. Installiere zuerst das Original oder erstelle den Klon auf der Seite der App in den Quellen, wo die neueste Version dafür heruntergeladen werden kann.</string>
+    <string name="clone_will_be_number">Dies wird Klon %1$d</string>
+    <string name="app_up_to_date">Aktuell</string>
     <string name="clone_custom_icon_unsupported">Das Symbol dieser App ist vektorbasiert, daher kann kein Foto darauf gesetzt werden. Der Klon wird stattdessen mit dem gewählten Stil markiert (standardmäßig ein Nummern-Abzeichen), damit er sich vom Original unterscheidet.</string>
     <string name="clone_rename_alias">Adressierung über den Klonnamen</string>
     <string name="merge_too_large">Diese App kann auf dem Gerät nicht zusammengeführt werden: Ihre Ressourcentabellen (%1$d MB) brauchen mehr Speicher, als Android einer App gibt. Das Abwählen nicht benötigter Splits kann helfen; andernfalls führen Sie sie auf einem Computer zusammen.</string>

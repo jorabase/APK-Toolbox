@@ -158,6 +158,11 @@
     <string name="clone_style_ring">Anillo</string>
     <string name="clone_style_number">Número</string>
     <string name="clone_style_letter">Letra</string>
+    <string name="clone_another">Crear otro clon</string>
+    <string name="clone_another_message">El clon %1$d se creará como %2$s con una insignia de número, junto al clon que ya existe. Es una app separada con sus propios datos. Una fuente mantiene actualizado solo su único clon seguido; este nuevo clon se actualiza desde el original instalado.</string>
+    <string name="clone_another_no_original">La app original no está instalada, así que no se puede crear otro clon desde aquí. Instala primero el original o crea el clon desde la página de la app en Fuentes, donde se puede descargar la última versión para ello.</string>
+    <string name="clone_will_be_number">Este será el clon %1$d</string>
+    <string name="app_up_to_date">Actualizada</string>
     <string name="clone_custom_icon_unsupported">El icono de esta app está dibujado con vectores, así que no se le puede poner una foto. El clon se marcará con el estilo elegido (una insignia con número por defecto) para que se distinga del original.</string>
     <string name="clone_rename_alias">Direccionamiento por el nombre del clon</string>
     <string name="merge_too_large">Esta aplicación no puede fusionarse en el dispositivo: sus tablas de recursos (%1$d MB) piden más memoria de la que Android da a una aplicación. Deseleccionar divisiones que no hagan falta puede ayudar; si no, fusiónela en un ordenador.</string>

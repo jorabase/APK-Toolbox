@@ -389,12 +389,14 @@ class GitHub(hostChanged: Boolean = false) : AppSource("GitHub") {
         val sourceConfig = getSourceConfigValues(additionalSettings)
         checkForRepositoryRename(standardUrl, additionalSettings, sourceConfig)
         val includePrereleases = additionalSettings[SettingKeys.INCLUDE_PRERELEASES] == true
-        val fallbackToOlderReleases = additionalSettings["fallbackToOlderReleases"] == true
+        // The form offers this switched on; an app whose options were never opened has
+        // no stored value and must get the same default, not the opposite.
+        val fallbackToOlderReleases = additionalSettings["fallbackToOlderReleases"] != false
         val regexFilter = (additionalSettings["filterReleaseTitlesByRegEx"] as? String)?.takeIf { it.isNotEmpty() }
         val regexNotesFilter = (additionalSettings["filterReleaseNotesByRegEx"] as? String)?.takeIf { it.isNotEmpty() }
         val verifyLatestTag = additionalSettings["verifyLatestTag"] == true
         val useAssetDate = additionalSettings["useLatestAssetDateAsReleaseDate"] == true
-        val sortMethod = (additionalSettings["sortMethodChoice"] as? String) ?: "smartname-datefallback"
+        val sortMethod = (additionalSettings["sortMethodChoice"] as? String) ?: "date"
         val includeZips = additionalSettings["includeZips"] == true
         val includeTarballs = additionalSettings["includeTarballs"] == true
         val minAgeDays = effectiveMinUpdateAgeDays(additionalSettings)

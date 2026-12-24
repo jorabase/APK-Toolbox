@@ -158,6 +158,11 @@
     <string name="clone_style_ring">Anello</string>
     <string name="clone_style_number">Numero</string>
     <string name="clone_style_letter">Lettera</string>
+    <string name="clone_another">Crea un altro clone</string>
+    <string name="clone_another_message">Il clone %1$d verrà creato come %2$s con un badge numerato, accanto al clone già presente. È un\'app separata con i propri dati. Una sorgente mantiene aggiornato solo il suo unico clone seguito; questo nuovo clone si aggiorna dall\'originale installato.</string>
+    <string name="clone_another_no_original">L\'app originale non è installata, quindi un altro clone non può essere creato da qui. Installa prima l\'originale oppure crea il clone dalla pagina dell\'app in Sorgenti, dove l\'ultima versione può essere scaricata.</string>
+    <string name="clone_will_be_number">Questo sarà il clone %1$d</string>
+    <string name="app_up_to_date">Aggiornata</string>
     <string name="clone_custom_icon_unsupported">L\'icona di questa app è disegnata con vettori, quindi non è possibile metterci una foto. Il clone sarà contrassegnato con lo stile scelto (un badge numerato per impostazione predefinita) in modo da distinguersi dall\'originale.</string>
     <string name="clone_rename_alias">Indirizzamento per nome del clone</string>
     <string name="merge_too_large">Quest\'app non può essere unita sul dispositivo: le sue tabelle di risorse (%1$d MB) richiedono più memoria di quanta Android ne conceda a un\'app. Deselezionare gli APK divisi che non servono può aiutare; altrimenti uniscila su un computer.</string>

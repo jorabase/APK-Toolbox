@@ -158,6 +158,11 @@
     <string name="clone_style_ring">Halka</string>
     <string name="clone_style_number">Numara</string>
     <string name="clone_style_letter">Harf</string>
+    <string name="clone_another">Bir klon daha oluştur</string>
+    <string name="clone_another_message">%1$d numaralı klon, numara rozetiyle %2$s olarak mevcut klonun yanında oluşturulacak. Kendi verilerine sahip ayrı bir uygulamadır. Bir kaynak yalnızca izlediği tek klonu güncel tutar; bu yeni klon, yüklü orijinalden güncellenir.</string>
+    <string name="clone_another_no_original">Orijinal uygulama yüklü değil, bu yüzden buradan bir klon daha oluşturulamaz. Önce orijinali yükleyin ya da klonu, en son sürümün indirilebildiği Kaynaklar bölümündeki uygulama sayfasından oluşturun.</string>
+    <string name="clone_will_be_number">Bu, %1$d numaralı klon olacak</string>
+    <string name="app_up_to_date">Güncel</string>
     <string name="clone_custom_icon_unsupported">Bu uygulamanın simgesi vektörlerle çizildiği için üzerine fotoğraf konulamaz. Klon, orijinalinden farklı görünmesi için seçilen stille (varsayılan olarak numara rozetiyle) işaretlenecektir.</string>
     <string name="clone_rename_alias">Klon adıyla adresleme</string>
     <string name="merge_too_large">Bu uygulama cihazda birleştirilemez: kaynak tabloları (%1$d MB) Android\'in bir uygulamaya verdiğinden çok bellek ister. Gereksiz bölümlerin işaretini kaldırmak yardımcı olabilir; değilse bilgisayarda birleştirin.</string>

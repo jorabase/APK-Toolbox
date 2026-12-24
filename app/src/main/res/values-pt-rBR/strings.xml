@@ -158,6 +158,11 @@
     <string name="clone_style_ring">Anel</string>
     <string name="clone_style_number">Número</string>
     <string name="clone_style_letter">Letra</string>
+    <string name="clone_another">Criar outro clone</string>
+    <string name="clone_another_message">O clone %1$d será criado como %2$s com um selo de número, ao lado do clone que já existe. É um app separado, com seus próprios dados. Uma fonte mantém atualizado apenas o seu único clone acompanhado; este novo clone é atualizado a partir do original instalado.</string>
+    <string name="clone_another_no_original">O app original não está instalado, então outro clone não pode ser criado daqui. Instale o original primeiro ou crie o clone na página do app em Fontes, onde a versão mais recente pode ser baixada.</string>
+    <string name="clone_will_be_number">Este será o clone %1$d</string>
+    <string name="app_up_to_date">Atualizado</string>
     <string name="clone_custom_icon_unsupported">O ícone deste app é desenhado com vetores, então não é possível colocar uma foto nele. O clone será marcado com o estilo escolhido (um selo numerado por padrão) para continuar diferente do original.</string>
     <string name="clone_rename_alias">Endereçamento pelo nome do clone</string>
     <string name="merge_too_large">Este aplicativo não pode ser mesclado no aparelho: suas tabelas de recursos (%1$d MB) pedem mais memória do que o Android dá a um aplicativo. Desmarcar divisões desnecessárias pode ajudar; senão, mescle-o num computador.</string>

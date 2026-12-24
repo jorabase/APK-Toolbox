@@ -158,6 +158,11 @@
     <string name="clone_style_ring">Anneau</string>
     <string name="clone_style_number">Numéro</string>
     <string name="clone_style_letter">Lettre</string>
+    <string name="clone_another">Créer un autre clone</string>
+    <string name="clone_another_message">Le clone %1$d sera créé sous le nom %2$s avec un badge numéroté, à côté du clone déjà présent. C\'est une application distincte avec ses propres données. Une source ne maintient à jour que son unique clone suivi ; ce nouveau clone est mis à jour depuis l\'original installé.</string>
+    <string name="clone_another_no_original">L\'application d\'origine n\'est pas installée, un autre clone ne peut donc pas être créé ici. Installez d\'abord l\'original, ou créez le clone depuis la page de l\'application dans Sources, où la dernière version peut être téléchargée.</string>
+    <string name="clone_will_be_number">Ce sera le clone %1$d</string>
+    <string name="app_up_to_date">À jour</string>
     <string name="clone_custom_icon_unsupported">L\'icône de cette application est vectorielle, une photo ne peut donc pas y être mise. Le clone sera marqué avec le style choisi (un badge numéroté par défaut) pour rester différent de l\'original.</string>
     <string name="clone_rename_alias">Adressement par le nom du clone</string>
     <string name="merge_too_large">Cette application ne peut pas être fusionnée sur l\'appareil : ses tables de ressources (%1$d Mo) réclament plus de mémoire que ce qu\'Android donne à une application. Désélectionner des scissions inutiles peut aider ; sinon fusionnez-la sur un ordinateur.</string>

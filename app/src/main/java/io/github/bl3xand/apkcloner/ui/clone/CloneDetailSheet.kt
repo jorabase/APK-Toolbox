@@ -237,6 +237,36 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
             }
         }
 
+        // Another clone of the same original, with the next free number. Built from the
+        // installed original; without one there is nothing to build it from here, and
+        // that is said instead of failing silently.
+        binding.buttonMakeAnother.isEnabled = !busy
+        binding.buttonMakeAnother.setOnClickListener {
+            viewLifecycleOwner.lifecycleScope.launch {
+                if (clone.original == null) {
+                    context.confirm(
+                        getString(R.string.clone_another),
+                        getString(R.string.clone_another_no_original),
+                        confirmText = getString(android.R.string.ok),
+                        cancelText = null,
+                    )
+                } else {
+                    val taken = runCatching {
+                        context.packageManager.getInstalledPackages(0).mapTo(HashSet()) { it.packageName }
+                    }.getOrDefault(emptySet())
+                    val (target, number) = io.github.bl3xand.apkcloner.clone.ClonePackages
+                        .nextFree(clone.originalPackage, taken)
+                    if (context.confirm(
+                            getString(R.string.clone_another),
+                            getString(R.string.clone_another_message, number, target),
+                        )
+                    ) {
+                        viewModel.makeAnotherClone(clone)
+                    }
+                }
+            }
+        }
+
         binding.switchNoUpdates.isVisible = true
         binding.switchNoUpdates.setOnCheckedChangeListener(null)
         binding.switchNoUpdates.isChecked = clone.frozen

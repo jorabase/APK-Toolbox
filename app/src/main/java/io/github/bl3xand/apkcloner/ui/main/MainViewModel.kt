@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.bl3xand.apkcloner.R
+import io.github.bl3xand.apkcloner.clone.BadgeStyle
+import io.github.bl3xand.apkcloner.clone.ClonePackages
 import io.github.bl3xand.apkcloner.clone.build.ApkCloner
 import io.github.bl3xand.apkcloner.clone.CloneRequest
 import io.github.bl3xand.apkcloner.data.ApkSource
@@ -137,6 +139,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateClone(clone: CloneInfo) = updateClones(listOf(clone))
+
+    /**
+     * Makes one more clone of the same original, next to [clone]: the first free clone
+     * package (`.clone2`, `.clone3`, ...), a number badge so it can be told from the
+     * others, and the same permissions and patches this clone was made with. Built from
+     * the installed original; false when there is none to build from. The new clone is
+     * its own app, updated from the installed original like any untracked clone - a
+     * source keeps only the one clone it tracks up to date.
+     */
+    fun makeAnotherClone(clone: CloneInfo): Boolean {
+        val original = clone.original ?: return false
+        val taken = (allApps.map { it.packageName } + allClones.map { it.app.packageName }).toSet()
+        val (target, number) = ClonePackages.nextFree(clone.originalPackage, taken)
+        IconStyles.save(getApplication(), target, BadgeStyle.NUMBER)
+        val removed = clone.tracked?.app?.cloneRemovedPermissions ?: clone.removedPermissions
+        val patches = clone.tracked?.app?.clonePatches ?: clone.patches
+        AppLog.info("Making another clone of ${clone.originalPackage}: $target (clone $number)")
+        rebuildClones(listOf(clone), "Making another clone of") {
+            original.cloneRequest(
+                target, ClonePackages.label(original.label, number), true, clone.key,
+                removed, patches, null, BadgeStyle.NUMBER,
+            )
+        }
+        return true
+    }
 
     /**
      * Re-builds a clone without [removed] - or, with nothing in it, with every permission of the

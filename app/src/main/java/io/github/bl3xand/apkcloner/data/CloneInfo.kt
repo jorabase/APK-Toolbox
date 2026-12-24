@@ -3,6 +3,7 @@ package io.github.bl3xand.apkcloner.data
 import io.github.bl3xand.apkcloner.clone.BadgeStyle
 import io.github.bl3xand.apkcloner.clone.CloneRequest
 import io.github.bl3xand.apkcloner.clone.build.SigningKey
+import io.github.bl3xand.apkcloner.sources.core.compareVersionsNumerically
 import io.github.bl3xand.apkcloner.sources.data.AppEntry
 
 /** An installed app that was produced by this tool. */
@@ -41,8 +42,13 @@ class CloneInfo(
     val wantsUpdate: Boolean get() = updateAvailable && !frozen
 
     val updateAvailable: Boolean
-        get() = if (tracked != null) tracked.app.installedVersion != null && tracked.app.installedVersion != tracked.app.latestVersion
-        else original != null && original.versionCode > app.versionCode
+        get() = if (tracked != null) {
+            // At or past what the source offers is not an update; offering it would
+            // downgrade the clone. Uncomparable versions keep the difference test.
+            val installed = tracked.app.installedVersion
+            installed != null && installed != tracked.app.latestVersion &&
+                compareVersionsNumerically(installed, tracked.app.latestVersion)?.let { it < 0 } != false
+        } else original != null && original.versionCode > app.versionCode
 
     /** The same clone as [entry] now has it: tracked by it, or by nothing. */
     fun withTracked(entry: AppEntry?) = CloneInfo(app, originalPackage, original, key, badged, removedPermissions, patches, patchesNotApplied, entry, keptAsIs, ownCategories)

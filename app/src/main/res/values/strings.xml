@@ -166,6 +166,11 @@
     <string name="clone_style_ring">Ring</string>
     <string name="clone_style_number">Number</string>
     <string name="clone_style_letter">Letter</string>
+    <string name="clone_another">Make another clone</string>
+    <string name="clone_another_message">Clone %1$d will be made as %2$s with a number badge, next to the clone that is already there. It is a separate app with its own data. A source keeps only its one tracked clone up to date; this new clone is updated from the installed original.</string>
+    <string name="clone_another_no_original">The original app is not installed, so another clone cannot be made from here. Install the original first, or make the clone from the app\'s page in Sources, where the latest release can be downloaded for it.</string>
+    <string name="clone_will_be_number">This will be clone %1$d</string>
+    <string name="app_up_to_date">Up to date</string>
     <string name="clone_custom_icon_unsupported">This app\'s icon is drawn with vectors, so a photo cannot be put on it. The clone will be marked with the chosen style (a number badge by default) instead, so it still looks different from the original.</string>
     <string name="clone_rename_alias">Addressing by the clone name</string>
     <string name="merge_too_large">This app cannot be merged on the device: its resource tables (%1$d MB) need more memory than Android gives an app. Deselecting splits you do not need may help; otherwise merge it on a computer.</string>

@@ -158,6 +158,11 @@
     <string name="clone_style_ring">Vòng</string>
     <string name="clone_style_number">Số</string>
     <string name="clone_style_letter">Chữ</string>
+    <string name="clone_another">Tạo thêm một bản sao</string>
+    <string name="clone_another_message">Bản sao %1$d sẽ được tạo với tên %2$s kèm huy hiệu số, bên cạnh bản sao đã có. Đây là ứng dụng riêng với dữ liệu riêng. Nguồn chỉ cập nhật một bản sao được theo dõi của nó; bản sao mới này được cập nhật từ ứng dụng gốc đã cài.</string>
+    <string name="clone_another_no_original">Ứng dụng gốc chưa được cài, nên không thể tạo thêm bản sao từ đây. Hãy cài ứng dụng gốc trước, hoặc tạo bản sao từ trang của ứng dụng trong Nguồn, nơi có thể tải bản phát hành mới nhất.</string>
+    <string name="clone_will_be_number">Đây sẽ là bản sao %1$d</string>
+    <string name="app_up_to_date">Đã cập nhật</string>
     <string name="clone_custom_icon_unsupported">Biểu tượng của ứng dụng này được vẽ bằng vector nên không thể đặt ảnh lên đó. Bản sao sẽ được đánh dấu bằng kiểu đã chọn (mặc định là huy hiệu số) để vẫn khác với bản gốc.</string>
     <string name="clone_rename_alias">Địa chỉ hóa theo tên bản sao</string>
     <string name="merge_too_large">Ứng dụng này không thể gộp trên thiết bị: bảng tài nguyên của nó (%1$d MB) cần nhiều bộ nhớ hơn mức Android cấp cho một ứng dụng. Bỏ chọn các tệp tách không cần có thể giúp; không thì hãy gộp trên máy tính.</string>

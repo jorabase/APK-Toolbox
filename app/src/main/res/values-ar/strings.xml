@@ -158,6 +158,11 @@
     <string name="clone_style_ring">حلقة</string>
     <string name="clone_style_number">رقم</string>
     <string name="clone_style_letter">حرف</string>
+    <string name="clone_another">إنشاء نسخة أخرى</string>
+    <string name="clone_another_message">سيتم إنشاء النسخة %1$d باسم %2$s مع شارة رقم، بجانب النسخة الموجودة. إنها تطبيق منفصل ببياناته الخاصة. المصدر يحدّث نسخته المتعقبة الواحدة فقط؛ وهذه النسخة الجديدة تُحدَّث من التطبيق الأصلي المثبت.</string>
+    <string name="clone_another_no_original">التطبيق الأصلي غير مثبت، لذا لا يمكن إنشاء نسخة أخرى من هنا. ثبّت الأصلي أولاً، أو أنشئ النسخة من صفحة التطبيق في المصادر، حيث يمكن تنزيل أحدث إصدار لها.</string>
+    <string name="clone_will_be_number">ستكون هذه النسخة %1$d</string>
+    <string name="app_up_to_date">محدّث</string>
     <string name="clone_custom_icon_unsupported">أيقونة هذا التطبيق مرسومة بالمتجهات، لذا لا يمكن وضع صورة عليها. سيُميَّز النسخة بالأسلوب المختار (شارة رقم افتراضيًا) بدلًا من ذلك لتبقى مختلفة عن الأصل.</string>
     <string name="clone_rename_alias">العنونة باسم النسخة المطابقة</string>
     <string name="merge_too_large">لا يمكن دمج هذا التطبيق على الجهاز: جداول موارده (%1$d ميغابايت) تطلب ذاكرة أكثر مما يمنح Android لتطبيق. قد يساعد إلغاء اختيار الأقسام غير اللازمة؛ وإلا فادمجه على حاسوب.</string>
