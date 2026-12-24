@@ -1,4 +1,4 @@
-package io.github.bl3xand/apkcloner.data
+package io.github.bl3xand.apkcloner.data
 
 import android.content.Context
 import android.util.Base64
