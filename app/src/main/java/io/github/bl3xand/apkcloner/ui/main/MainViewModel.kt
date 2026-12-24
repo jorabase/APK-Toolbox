@@ -168,25 +168,41 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun updateClone(clone: CloneInfo) = updateClones(listOf(clone))
 
     /**
-     * Makes one more clone of the same original, next to [clone]: the first free clone
-     * package (`.clone2`, `.clone3`, ...), a number badge so it can be told from the
-     * others, and the same permissions and patches this clone was made with. Built from
-     * the installed original; false when there is none to build from. The new clone is
-     * its own app, updated from the installed original like any untracked clone - a
-     * source keeps only the one clone it tracks up to date.
+     * Makes one more clone of the same original, next to [clone]: by default the first free
+     * clone package (`.clone2`, `.clone3`, ...), named and badged with its number so it can
+     * be told from the others, or the [name], [target] package and icon [style] the user
+     * chose in the form. The same permissions and patches this clone was made with. Built
+     * from the installed original; false when there is none to build from, or when a chosen
+     * [target] cannot be used. The new clone is its own app, updated from the installed
+     * original like any untracked clone - a source keeps only the one clone it tracks up
+     * to date.
      */
-    fun makeAnotherClone(clone: CloneInfo): Boolean {
+    fun makeAnotherClone(
+        clone: CloneInfo,
+        name: String? = null,
+        target: String? = null,
+        style: BadgeStyle = BadgeStyle.NUMBER,
+    ): Boolean {
         val original = clone.original ?: return false
         val taken = (allApps.map { it.packageName } + allClones.map { it.app.packageName }).toSet()
-        val (target, number) = ClonePackages.nextFree(clone.originalPackage, taken)
-        IconStyles.save(getApplication(), target, BadgeStyle.NUMBER)
+        val (nextTarget, nextNumber) = ClonePackages.nextFree(clone.originalPackage, taken)
+        val chosenTarget = target?.trim()?.takeIf { it.isNotEmpty() } ?: nextTarget
+        if (chosenTarget == clone.originalPackage ||
+            !CloneRequest.PACKAGE_NAME.matches(chosenTarget) || chosenTarget in taken
+        ) {
+            AppLog.warn("Another clone of ${clone.originalPackage} refused: $chosenTarget cannot be used")
+            return false
+        }
+        val number = ClonePackages.numberOf(clone.originalPackage, chosenTarget) ?: nextNumber
+        val chosenName = name?.trim()?.takeIf { it.isNotEmpty() } ?: ClonePackages.label(original.label, number)
+        IconStyles.save(getApplication(), chosenTarget, style)
         val removed = clone.tracked?.app?.cloneRemovedPermissions ?: clone.removedPermissions
         val patches = clone.tracked?.app?.clonePatches ?: clone.patches
-        AppLog.info("Making another clone of ${clone.originalPackage}: $target (clone $number)")
+        AppLog.info("Making another clone of ${clone.originalPackage}: $chosenTarget as \"$chosenName\" (clone $number, $style)")
         rebuildClones(listOf(clone), "Making another clone of") {
             original.cloneRequest(
-                target, ClonePackages.label(original.label, number), true, clone.key,
-                removed, patches, null, BadgeStyle.NUMBER,
+                chosenTarget, chosenName, true, clone.key,
+                removed, patches, null, style,
             )
         }
         return true

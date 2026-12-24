@@ -17,4 +17,6 @@ internal object SettingsKeys {
     const val CHECK_UPDATES = "check_updates"
     const val AUTO_INSTALL = "auto_install"
     const val CHECK_INTERVAL = "check_interval"
+    const val THEME_MODE = "theme_mode"
+    const val ACCENT_COLOR = "accent_color"
 }

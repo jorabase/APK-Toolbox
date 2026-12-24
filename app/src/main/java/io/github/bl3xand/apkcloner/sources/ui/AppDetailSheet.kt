@@ -55,7 +55,9 @@ import io.github.bl3xand.apkcloner.ui.markdownToSpanned
 import io.github.bl3xand.apkcloner.ui.openUrl
 import io.github.bl3xand.apkcloner.ui.look
 import io.github.bl3xand.apkcloner.ui.clone.pickClonePermissions
+import io.github.bl3xand.apkcloner.ui.clone.showAnotherCloneForm
 import io.github.bl3xand.apkcloner.ui.show
+import io.github.bl3xand.apkcloner.ui.showError
 import io.github.bl3xand.apkcloner.ui.themeColor
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -121,6 +123,8 @@ class AppDetailSheet : BottomSheetDialogFragment() {
         else button.setIconResource(R.drawable.ic_label)
     }
 
+    /** While the older versions are being asked for, so the button says so and cannot be tapped twice. */
+    private var rollbackLoading = false
     private var probedSize: Long? = null
     private var probedKey: String? = null
     private var lastRendered: RenderKey? = null
@@ -425,24 +429,21 @@ class AppDetailSheet : BottomSheetDialogFragment() {
         }
 
         // One more clone next to the one there is. Shown once a clone exists - the
-        // tracked one, or any clone already on the device - and it makes the next free
-        // number. The source keeps only its one tracked clone up to date; the new one
-        // is updated from the installed original, which the message says.
+        // tracked one, or any clone already on the device - and a form prefilled with the
+        // next free number lets its name, package and icon mark be chosen. The source
+        // keeps only its one tracked clone up to date; the new one is updated from the
+        // installed original, which the form says.
         val taken = runCatching {
             context.packageManager.getInstalledPackages(0).mapTo(HashSet()) { it.packageName }
         }.getOrDefault(emptySet())
-        val (nextTarget, nextNumber) = ClonePackages.nextFree(app.id, taken)
+        val nextNumber = ClonePackages.nextFree(app.id, taken).second
         binding.buttonMakeAnotherClone.isVisible = offered && !draft && (active || nextNumber > 1)
         binding.buttonMakeAnotherClone.isEnabled = !busy
         binding.buttonMakeAnotherClone.setOnClickListener {
-            viewLifecycleOwner.lifecycleScope.launch {
-                if (context.confirm(
-                        getString(R.string.clone_another),
-                        getString(R.string.clone_another_message, nextNumber, nextTarget),
-                    )
-                ) {
-                    viewModel.makeAnotherClone(appId)
-                }
+            // The tracked clone's own package is spoken for even while it is not installed.
+            val spokenFor = listOfNotNull(app.clonePackage, app.cloneTarget).toSet()
+            context.showAnotherCloneForm(app.id, entry.name, spokenFor) { name, target, style ->
+                viewModel.makeAnotherClone(appId, name, target, style)
             }
         }
         // In a clone setup for the second or third clone, say which number it will be.
@@ -500,6 +501,98 @@ class AppDetailSheet : BottomSheetDialogFragment() {
             val app = viewModel.repo.entry(id)?.app ?: return@clonePermissions
             context.pickClonePermissions(requested, app.cloneRemovedPermissions, fresh = app.cloneNewPermissions) {
                 viewModel.setClonePermissions(id, it, requested)
+            }
+        }
+    }
+
+    /**
+     * Going back to an older version: the versions the source still offers that are older
+     * than what is installed, then what going back can cost, then the rollback itself.
+     * A source that lists no history, and one whose history holds nothing older, say so
+     * instead of offering an empty list.
+     */
+    private fun showRollback() {
+        if (rollbackLoading) return
+        val entry = viewModel.repo.entry(appId) ?: return
+        val app = entry.app
+        val installed = app.installedVersion ?: return
+        val context = requireContext()
+        rollbackLoading = true
+        rerender()
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                if (!viewModel.supportsVersionHistory(appId)) {
+                    val sourceName = runCatching { viewModel.repo.sourceOf(app).shortName }.getOrDefault(app.finalName)
+                    context.confirm(
+                        getString(R.string.rollback_title),
+                        getString(R.string.rollback_no_history, sourceName),
+                        confirmText = getString(android.R.string.ok),
+                        cancelText = null,
+                    )
+                    return@launch
+                }
+                val older = viewModel.versionHistory(appId).filter { details ->
+                    // Older than what is installed. Versions that cannot be compared
+                    // numerically are offered unless they are the installed or the latest
+                    // one: the list is newest first, and the pick is the user's.
+                    compareVersionsNumerically(details.version, installed)?.let { it < 0 }
+                        ?: (details.version != installed && details.version != app.latestVersion)
+                }
+                if (older.isEmpty()) {
+                    context.confirm(
+                        getString(R.string.rollback_title),
+                        getString(R.string.rollback_no_older, installed),
+                        confirmText = getString(android.R.string.ok),
+                        cancelText = null,
+                    )
+                    return@launch
+                }
+                val pickedIndex = dialogs.pickFromList(
+                    getString(R.string.rollback_title),
+                    older.mapIndexed { index, details ->
+                        PickItem(
+                            index.toString(),
+                            details.version,
+                            listOfNotNull(
+                                details.releaseDate?.let { dateFormat.format(it) },
+                                details.apkUrls.size.takeIf { it > 1 }
+                                    ?.let { getString(R.string.rollback_files, it) },
+                            ).joinToString(" · "),
+                            null,
+                        )
+                    },
+                    note = getString(R.string.rollback_pick_note, installed),
+                )?.firstOrNull()?.toIntOrNull() ?: return@launch
+                val chosen = older[pickedIndex]
+                val clone = app.clonePackage != null
+                val mode = dialogs.pickFromList(
+                    getString(R.string.rollback_warning_title, chosen.version),
+                    listOf(
+                        PickItem(
+                            MODE_KEEP_DATA,
+                            getString(R.string.rollback_keep_data),
+                            getString(R.string.rollback_keep_data_desc),
+                            null,
+                        ),
+                        PickItem(
+                            MODE_UNINSTALL_FIRST,
+                            getString(R.string.rollback_uninstall_first),
+                            getString(R.string.rollback_uninstall_first_desc),
+                            null,
+                        ),
+                    ),
+                    filterable = false,
+                    note = getString(R.string.rollback_warning, chosen.version, installed) + "\n\n" +
+                        getString(if (clone) R.string.rollback_clone_note else R.string.rollback_original_note),
+                )?.firstOrNull() ?: return@launch
+                viewModel.rollback(appId, chosen, uninstallFirst = mode == MODE_UNINSTALL_FIRST)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                context.showError(e)
+            } finally {
+                rollbackLoading = false
+                rerender()
             }
         }
     }
@@ -621,6 +714,15 @@ class AppDetailSheet : BottomSheetDialogFragment() {
         binding.switchNoUpdates.setOnCheckedChangeListener { _, on ->
             viewModel.update(listOf(appId)) { it.withSetting(SettingKeys.NO_UPDATES, on) }
         }
+        // Going back needs a version that is there to go back from, and a source that can
+        // be asked. A clone still being set up is not there yet; this app itself cannot
+        // uninstall or downgrade itself and stay to tell about it.
+        binding.buttonRollback.isVisible = !candidate && !trackOnly && installed != null && !conflict &&
+            signInNote == null && (app.cloneTarget == null || app.clonePackage != null) &&
+            app.devicePackage != context.packageName
+        binding.buttonRollback.isEnabled = !busy && !rollbackLoading && !repo.areDownloadsRunning()
+        binding.buttonRollback.setText(if (rollbackLoading) R.string.rollback_loading else R.string.rollback_button)
+        binding.buttonRollback.setOnClickListener { showRollback() }
         binding.actions.progress.show(busy, download?.progress.takeUnless { removing })
 
         // A clone that is set up is installed next to whatever is there, so neither the version
@@ -681,6 +783,8 @@ class AppDetailSheet : BottomSheetDialogFragment() {
 
     companion object {
         const val TAG = "AppDetailSheet"
+        private const val MODE_KEEP_DATA = "keepData"
+        private const val MODE_UNINSTALL_FIRST = "uninstallFirst"
         private const val ARG_ID = "id"
 
         fun newInstance(id: String) = AppDetailSheet().apply { arguments = Bundle().apply { putString(ARG_ID, id) } }

@@ -122,6 +122,17 @@
             android:textAppearance="?attr/textAppearanceBodyLarge"
             android:visibility="gone" />
 
+        <!-- Going back to an older release the source still offers. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonRollback"
+            style="@style/Widget.ApkCloner.Button.Action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/rollback_button"
+            android:visibility="gone"
+            app:icon="@drawable/ic_history" />
+
         <!-- What the latest release brings. A tap shows all of it. -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardChanges"

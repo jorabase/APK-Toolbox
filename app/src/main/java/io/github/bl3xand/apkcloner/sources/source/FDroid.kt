@@ -28,6 +28,8 @@ import io.github.bl3xand.apkcloner.sources.net.HttpResponse
 import org.jsoup.Jsoup
 
 class FDroid : AppSource("FDroid") {
+    override val supportsVersionHistory: Boolean get() = true
+
     override val name: String get() = Tr.get("fdroid")
     override val shortName: String get() = "F-Droid"
 
@@ -246,10 +248,83 @@ class FDroid : AppSource("FDroid") {
         )
     }
 
+    override fun getVersionHistory(standardUrl: String, additionalSettings: Map<String, Any?>): List<ApkDetails> {
+        try {
+            val appId = tryInferringAppId(standardUrl) ?: throw NoReleasesError()
+            val host = Url.parse(standardUrl).host
+            return versionHistoryFromFDroidPackagesAPIResponse(
+                sourceRequest("https://$host/api/v1/packages/$appId", additionalSettings),
+                "https://$host/repo/$appId",
+                standardUrl,
+                shortName,
+                additionalSettings,
+            )
+        } catch (e: Throwable) {
+            rethrowOrWrap(e)
+        }
+    }
+
+    /**
+     * Every version an F-Droid "packages" API answer lists, newest first as the API has
+     * them, grouped by version name (also used by IzzyOnDroid): the history a rollback
+     * picks from. The version and file filters apply as for the latest version; whether an
+     * older version fits this device is not judged here - the page that says so is only
+     * read for the version an update would bring, and the system refuses a build that
+     * does not fit.
+     */
+    fun versionHistoryFromFDroidPackagesAPIResponse(
+        res: HttpResponse,
+        apkUrlPrefix: String,
+        standardUrl: String,
+        sourceName: String,
+        additionalSettings: Map<String, Any?> = emptyMap(),
+    ): List<ApkDetails> {
+        val filterVersionsByRegEx = (additionalSettings["filterVersionsByRegEx"] as? String)?.takeIf { it.isNotEmpty() }
+        val apkFilterRegEx = (additionalSettings["apkFilterRegEx"] as? String)?.takeIf { it.isNotEmpty() }
+        if (res.statusCode != 200) throw Http.errorFor(res)
+        val response = JsonValues.parse(res.body).asMap()
+        var releases = (response?.get("packages").asList() ?: emptyList()).mapNotNull { it.asMap() }
+        if (apkFilterRegEx != null) {
+            releases = releases.filter { release ->
+                val apk = "${apkUrlPrefix}_${numberText(release["versionCode"])}.apk"
+                ApkFilter.filterApks(listOf(NamedUrl(apk, apk)), apkFilterRegEx, false).isNotEmpty()
+            }
+        }
+        if (filterVersionsByRegEx != null) {
+            val versionFilter = Regex(filterVersionsByRegEx)
+            releases = releases.filter { release ->
+                TimeBoxedRegex.containsMatchIn(
+                    versionFilter, (release["versionName"] as? String) ?: "", TimeBoxedRegex.SHORT_INPUT_BUDGET_MS,
+                )
+            }
+        }
+        val byVersion = LinkedHashMap<String, MutableList<Map<String, Any?>>>()
+        for (release in releases) {
+            val versionName = (release["versionName"] as? String)?.takeIf { it.isNotEmpty() } ?: continue
+            byVersion.getOrPut(versionName) { ArrayList() }.add(release)
+        }
+        return byVersion.entries.take(MAX_HISTORY_RELEASES).map { (versionName, choices) ->
+            val version = if (additionalSettings[SettingKeys.VERSION_CODE_AS_OS_VERSION] == true) {
+                choices.first()["versionCode"]?.let(::numberText) ?: versionName
+            } else {
+                versionName
+            }
+            val apkUrls = choices.map { "${apkUrlPrefix}_${numberText(it["versionCode"])}.apk" }.distinct()
+            ApkDetails(
+                version,
+                ApkFilter.apkUrlsFromUrls(apkUrls),
+                AppNames(sourceName, Url.parse(standardUrl).pathSegments.last()),
+            )
+        }
+    }
+
     companion object {
         private val VERSION_CODE = Regex("\\((\\d+)\\)")
         private val REQUIREMENT = Regex("Android ([0-9][0-9.]*L?)", RegexOption.IGNORE_CASE)
         private const val MAX_CHANGE_LOG_CODE_UNITS = 2048
+
+        /** How much of the history a rollback is offered. */
+        private const val MAX_HISTORY_RELEASES = 50
         private const val FDROID_DATA_BASE_URL = "https://gitlab.com/fdroid/fdroiddata/-/raw/master/metadata"
 
         /** Version codes arrive as JSON numbers; print them without a fraction. */

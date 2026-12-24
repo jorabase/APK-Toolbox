@@ -100,8 +100,40 @@ class SourcesRepository private constructor(private val context: Context) {
         _apps.value = all()
     }
 
+    /**
+     * Publishes [state] for [id] (null removes it), filling in what the caller does not know:
+     * the app's name, when the download started, and the speed sampled from successive
+     * received-bytes reports. A sample only counts when bytes actually grew over a positive
+     * interval - a split file starting over, or the installing phase, resets it to unknown
+     * rather than showing a made-up number. The new sample is averaged with the last one so
+     * the shown speed does not jump with every chunk.
+     */
     fun setDownload(id: String, state: DownloadState?) {
-        _downloads.value = _downloads.value.toMutableMap().also { if (state == null) it.remove(id) else it[id] = state }
+        val now = System.currentTimeMillis()
+        _downloads.update { current ->
+            if (state == null) return@update current - id
+            val previous = current[id]
+            val received = state.receivedBytes
+            val previousReceived = previous?.receivedBytes
+            val previousAt = previous?.updatedAtMs ?: 0L
+            val speed = when {
+                state.progress < 0 || received == null -> null
+                previousReceived == null || previousAt <= 0L -> previous?.speedBytesPerSec
+                received <= previousReceived -> null
+                now <= previousAt -> previous?.speedBytesPerSec
+                else -> {
+                    val sampled = (received - previousReceived) * 1000L / (now - previousAt)
+                    previous?.speedBytesPerSec?.let { (it + sampled) / 2 } ?: sampled
+                }
+            }
+            current + (id to state.copy(
+                name = state.name ?: previous?.name ?: entry(id)?.app?.finalName,
+                startedAtMs = if (state.startedAtMs > 0L) state.startedAtMs
+                    else previous?.startedAtMs?.takeIf { it > 0L } ?: now,
+                speedBytesPerSec = speed,
+                updatedAtMs = now,
+            ))
+        }
     }
 
     /**

@@ -40,6 +40,8 @@ import kotlin.math.ceil
 private typealias Release = MutableMap<String, Any?>
 
 class GitHub(hostChanged: Boolean = false) : AppSource("GitHub") {
+    override val supportsVersionHistory: Boolean get() = true
+
     init {
         fixedName = "GitHub"
         hosts = listOf("github.com")
@@ -310,6 +312,65 @@ class GitHub(hostChanged: Boolean = false) : AppSource("GitHub") {
         if (index >= 0) releases.add(releases.removeAt(index))
     }
 
+    /** Whether the title and notes of [release] pass the filters the app is set up with. */
+    private fun passesReleaseFilters(release: Release, regexFilter: String?, regexNotesFilter: String?): Boolean {
+        var nameToFilter = release["name"] as? String
+        if (nameToFilter.isNullOrBlank()) nameToFilter = release["tag_name"]?.toString() ?: ""
+        val titleRegex = regexFilter?.let(::Regex)
+        val notesRegex = regexNotesFilter?.let(::Regex)
+        if (titleRegex != null && !TimeBoxedRegex.containsMatchIn(titleRegex, nameToFilter.trim(), TimeBoxedRegex.SHORT_INPUT_BUDGET_MS)) return false
+        if (notesRegex != null && !TimeBoxedRegex.containsMatchIn(notesRegex, ((release["body"] as? String) ?: "").trim(), TimeBoxedRegex.PAGE_INPUT_BUDGET_MS)) {
+            return false
+        }
+        return true
+    }
+
+    /**
+     * Whether [release] is one this app can be installed from, under the file filter the
+     * app is set up with; what it can be installed from is written into the release itself.
+     * The prerelease, draft and age questions are the caller's: they are what an update
+     * offered on its own is guarded by, and a rollback asked for on purpose answers them
+     * differently.
+     */
+    private fun prepareRelease(
+        release: Release,
+        includeZips: Boolean,
+        includeTarballs: Boolean,
+        additionalSettings: Map<String, Any?>,
+        sourceConfig: Map<String, String>,
+    ): Boolean {
+        var nameToFilter = release["name"] as? String
+        if (nameToFilter.isNullOrBlank()) nameToFilter = release["tag_name"]?.toString() ?: ""
+        val allAssets = findReleaseAssetUrls(release, includeZips, includeTarballs, sourceConfig)
+        val allAssetUrls = allAssets.map { it["final_url"] as NamedUrl }.toMutableList()
+        val apkAssets = allAssets.filter {
+            isApkOrContainerFile((it["final_url"] as NamedUrl).name, includeZips, includeTarballs)
+        }
+        val filteredApkUrls = ApkFilter.filterApks(
+            apkAssets.map { it["final_url"] as NamedUrl },
+            additionalSettings["apkFilterRegEx"] as? String,
+            additionalSettings["invertAPKFilter"] as? Boolean,
+        )
+        val filteredApks = apkAssets.filter { asset ->
+            filteredApkUrls.any { it.name == (asset["final_url"] as NamedUrl).name }
+        }
+        if (filteredApks.isEmpty() && additionalSettings[SettingKeys.TRACK_ONLY] != true) return false
+
+        release["apkUrls"] = filteredApkUrls
+        release["filteredAssets"] = filteredApks
+        release["version"] =
+            if (additionalSettings["releaseTitleAsVersion"] == true) nameToFilter else tagOf(release)
+        val versionLabel = release["version"]?.toString() ?: "source"
+        (release["tarball_url"] as? String)?.let {
+            allAssetUrls.add(NamedUrl("$versionLabel.tar.gz", undoGHProxyMod(it, sourceConfig)))
+        }
+        (release["zipball_url"] as? String)?.let {
+            allAssetUrls.add(NamedUrl("$versionLabel.zip", undoGHProxyMod(it, sourceConfig)))
+        }
+        release["allAssetUrls"] = allAssetUrls
+        return true
+    }
+
     private fun selectTargetRelease(
         releases: List<Release>,
         fallbackToOlderReleases: Boolean,
@@ -324,8 +385,6 @@ class GitHub(hostChanged: Boolean = false) : AppSource("GitHub") {
         sourceConfig: Map<String, String>,
     ): Release? {
         var releaseSkipped = 0
-        val titleRegex = regexFilter?.let(::Regex)
-        val notesRegex = regexNotesFilter?.let(::Regex)
         for (i in releases.indices) {
             val release = releases[i]
             if (!fallbackToOlderReleases && i > releaseSkipped) break
@@ -337,43 +396,14 @@ class GitHub(hostChanged: Boolean = false) : AppSource("GitHub") {
                 releaseSkipped++
                 continue
             }
-            var nameToFilter = release["name"] as? String
-            if (nameToFilter.isNullOrBlank()) nameToFilter = release["tag_name"]?.toString() ?: ""
-            if (titleRegex != null && !TimeBoxedRegex.containsMatchIn(titleRegex, nameToFilter.trim(), TimeBoxedRegex.SHORT_INPUT_BUDGET_MS)) continue
-            if (notesRegex != null && !TimeBoxedRegex.containsMatchIn(notesRegex, ((release["body"] as? String) ?: "").trim(), TimeBoxedRegex.PAGE_INPUT_BUDGET_MS)) {
-                continue
-            }
+            if (!passesReleaseFilters(release, regexFilter, regexNotesFilter)) continue
             if (isReleaseTooYoung(releaseDate(release, useAssetDate), minAgeDays)) {
                 releaseSkipped++
                 continue
             }
-            val allAssets = findReleaseAssetUrls(release, includeZips, includeTarballs, sourceConfig)
-            val allAssetUrls = allAssets.map { it["final_url"] as NamedUrl }.toMutableList()
-            val apkAssets = allAssets.filter {
-                isApkOrContainerFile((it["final_url"] as NamedUrl).name, includeZips, includeTarballs)
+            if (!prepareRelease(release, includeZips, includeTarballs, additionalSettings, sourceConfig)) {
+                continue
             }
-            val filteredApkUrls = ApkFilter.filterApks(
-                apkAssets.map { it["final_url"] as NamedUrl },
-                additionalSettings["apkFilterRegEx"] as? String,
-                additionalSettings["invertAPKFilter"] as? Boolean,
-            )
-            val filteredApks = apkAssets.filter { asset ->
-                filteredApkUrls.any { it.name == (asset["final_url"] as NamedUrl).name }
-            }
-            if (filteredApks.isEmpty() && additionalSettings[SettingKeys.TRACK_ONLY] != true) continue
-
-            release["apkUrls"] = filteredApkUrls
-            release["filteredAssets"] = filteredApks
-            release["version"] =
-                if (additionalSettings["releaseTitleAsVersion"] == true) nameToFilter else tagOf(release)
-            val versionLabel = release["version"]?.toString() ?: "source"
-            (release["tarball_url"] as? String)?.let {
-                allAssetUrls.add(NamedUrl("$versionLabel.tar.gz", undoGHProxyMod(it, sourceConfig)))
-            }
-            (release["zipball_url"] as? String)?.let {
-                allAssetUrls.add(NamedUrl("$versionLabel.zip", undoGHProxyMod(it, sourceConfig)))
-            }
-            release["allAssetUrls"] = allAssetUrls
             return release
         }
         return null
@@ -413,20 +443,7 @@ class GitHub(hostChanged: Boolean = false) : AppSource("GitHub") {
             }
             latestRelease = JsonValues.parse(res.body) as? Release
         }
-        val res = sourceRequestWithAuthFallback(requestUrl, additionalSettings)
-        if (res.statusCode != 200) {
-            onHttpErrorCode?.invoke(res)
-            throw Http.errorFor(res)
-        }
-        val decoded = JsonValues.parse(res.body) as? List<Any?> ?: throw NoReleasesError()
-        var releases = decoded.filterIsInstance<Map<String, Any?>>().map { it as Release }.toMutableList()
-        if (latestRelease != null) {
-            val latestTag = tagOf(latestRelease)
-            if (releases.none { tagOf(it) == latestTag }) releases.add(0, latestRelease)
-        }
-        if (sortMethod == "none") releases.reverse() else sortReleases(releases, sortMethod, useAssetDate)
-        positionLatestRelease(releases, latestRelease)
-        releases = releases.asReversed().toMutableList()
+        val releases = fetchSortedReleases(requestUrl, additionalSettings, sortMethod, useAssetDate, latestRelease, onHttpErrorCode)
 
         // Prefer a release that is old enough; otherwise take the newest so that the caller can
         // hold it back until it has aged.
@@ -450,6 +467,88 @@ class GitHub(hostChanged: Boolean = false) : AppSource("GitHub") {
             changeLog = changeLog.ifEmpty { null },
             allAssetUrls = target["allAssetUrls"] as List<NamedUrl>,
         )
+    }
+
+    /** The releases at [requestUrl], newest first, in the order the app is set up to judge them. */
+    @Suppress("UNCHECKED_CAST")
+    private fun fetchSortedReleases(
+        requestUrl: String,
+        additionalSettings: Map<String, Any?>,
+        sortMethod: String,
+        useAssetDate: Boolean,
+        latestRelease: Release?,
+        onHttpErrorCode: ((HttpResponse) -> Unit)?,
+    ): List<Release> {
+        val res = sourceRequestWithAuthFallback(requestUrl, additionalSettings)
+        if (res.statusCode != 200) {
+            onHttpErrorCode?.invoke(res)
+            throw Http.errorFor(res)
+        }
+        val decoded = JsonValues.parse(res.body) as? List<Any?> ?: throw NoReleasesError()
+        val releases = decoded.filterIsInstance<Map<String, Any?>>().map { it as Release }.toMutableList()
+        if (latestRelease != null) {
+            val latestTag = tagOf(latestRelease)
+            if (releases.none { tagOf(it) == latestTag }) releases.add(0, latestRelease)
+        }
+        if (sortMethod == "none") releases.reverse() else sortReleases(releases, sortMethod, useAssetDate)
+        positionLatestRelease(releases, latestRelease)
+        return releases.asReversed()
+    }
+
+    /**
+     * Every release at [requestUrl] the app can be installed from, newest first: the history
+     * a rollback picks from. Shared with Forgejo, whose releases follow the same shape. The
+     * prerelease choice and the title, notes and file filters apply as for the latest
+     * release; the minimum update age, the fallback choice and the latest-tag check do not -
+     * they guard an update offered on its own, and going back is asked for on purpose.
+     */
+    @Suppress("UNCHECKED_CAST")
+    fun fetchVersionHistory(
+        requestUrl: String,
+        standardUrl: String,
+        additionalSettings: Map<String, Any?>,
+        onHttpErrorCode: ((HttpResponse) -> Unit)?,
+    ): List<ApkDetails> {
+        val sourceConfig = getSourceConfigValues(additionalSettings)
+        checkForRepositoryRename(standardUrl, additionalSettings, sourceConfig)
+        val includePrereleases = additionalSettings[SettingKeys.INCLUDE_PRERELEASES] == true
+        val regexFilter = (additionalSettings["filterReleaseTitlesByRegEx"] as? String)?.takeIf { it.isNotEmpty() }
+        val regexNotesFilter = (additionalSettings["filterReleaseNotesByRegEx"] as? String)?.takeIf { it.isNotEmpty() }
+        val useAssetDate = additionalSettings["useLatestAssetDateAsReleaseDate"] == true
+        val sortMethod = (additionalSettings["sortMethodChoice"] as? String) ?: "date"
+        val includeZips = additionalSettings["includeZips"] == true
+        val includeTarballs = additionalSettings["includeTarballs"] == true
+        val releases = fetchSortedReleases(requestUrl, additionalSettings, sortMethod, useAssetDate, null, onHttpErrorCode)
+        val names = getAppNames(standardUrl)
+        return releases.asSequence()
+            .filter { (includePrereleases || it["prerelease"] != true) && it["draft"] != true }
+            .filter { passesReleaseFilters(it, regexFilter, regexNotesFilter) }
+            .filter { prepareRelease(it, includeZips, includeTarballs, additionalSettings, sourceConfig) }
+            .mapNotNull { release ->
+                val version = release["version"]?.toString()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                val apkUrls = release["apkUrls"] as List<NamedUrl>
+                if (apkUrls.isEmpty()) return@mapNotNull null
+                ApkDetails(
+                    version,
+                    apkUrls,
+                    names,
+                    releaseDate = releaseDate(release, useAssetDate),
+                    changeLog = (release["body"] ?: "").toString().ifEmpty { null },
+                    releaseUrl = release["html_url"] as? String,
+                    allAssetUrls = release["allAssetUrls"] as List<NamedUrl>,
+                )
+            }
+            .take(MAX_HISTORY_RELEASES)
+            .toList()
+    }
+
+    override fun getVersionHistory(standardUrl: String, additionalSettings: Map<String, Any?>): List<ApkDetails> = try {
+        fetchVersionHistory(
+            "${convertStandardUrlToAPIUrl(standardUrl, additionalSettings)}/releases?per_page=100",
+            standardUrl, additionalSettings, ::githubErrorCheck,
+        )
+    } catch (e: Throwable) {
+        rethrowOrWrap(e)
     }
 
     /** Falls back to the tag list when a track-only app has no releases. */
@@ -563,6 +662,9 @@ class GitHub(hostChanged: Boolean = false) : AppSource("GitHub") {
 
     companion object {
         private const val FALLBACK_CACHE_SECONDS = 3600
+
+        /** How much of the history a rollback is offered; the API page holds twice that. */
+        private const val MAX_HISTORY_RELEASES = 50
 
         /** A 401/403 whose body blames the configured token. */
         private fun isAuthRejection(res: HttpResponse): Boolean {

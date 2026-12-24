@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.bl3xand.apkcloner.R
 import io.github.bl3xand.apkcloner.log.AppLog
 import io.github.bl3xand.apkcloner.sources.core.CancellationSignal
 import io.github.bl3xand.apkcloner.sources.core.RepositoryRenamedError
@@ -11,6 +12,7 @@ import io.github.bl3xand.apkcloner.sources.core.Tr
 import io.github.bl3xand.apkcloner.sources.data.AppEntry
 import io.github.bl3xand.apkcloner.sources.data.DownloadState
 import io.github.bl3xand.apkcloner.sources.data.SourcesRepository
+import io.github.bl3xand.apkcloner.clone.BadgeStyle
 import io.github.bl3xand.apkcloner.clone.ClonePackages
 import io.github.bl3xand.apkcloner.clone.build.ApkCloner
 import io.github.bl3xand.apkcloner.data.AppRepository
@@ -18,6 +20,7 @@ import io.github.bl3xand.apkcloner.sources.data.certHashesOf
 import io.github.bl3xand.apkcloner.ui.clone.requestedPermissionsOf
 import io.github.bl3xand.apkcloner.sources.install.InstallPrompts
 import io.github.bl3xand.apkcloner.sources.install.SourcesInstaller
+import io.github.bl3xand.apkcloner.sources.model.ApkDetails
 import io.github.bl3xand.apkcloner.sources.model.CheckUpdatesException
 import io.github.bl3xand.apkcloner.sources.model.SettingKeys
 import io.github.bl3xand.apkcloner.sources.model.TrackedApp
@@ -25,6 +28,7 @@ import io.github.bl3xand.apkcloner.sources.source.SourceRegistry
 import io.github.bl3xand.apkcloner.sources.telegram.TelegramClient
 import io.github.bl3xand.apkcloner.sources.work.SourcesNotifications
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -663,16 +667,68 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /**
-     * Makes one more clone of [id] next to the one there is: the first free clone package
-     * with a number badge, built from the installed original or the latest release. The
-     * source keeps only its one tracked clone up to date; the new one is updated from the
-     * installed original, like any untracked clone.
+     * The releases the source of [id] offers, newest first, for going back to an older one.
+     * Empty when the source cannot list its history. Asked off the main thread; a failure
+     * is the caller's to show, where the question was asked.
      */
-    fun makeAnotherClone(id: String) {
+    suspend fun versionHistory(id: String): List<ApkDetails> = withContext(Dispatchers.IO) {
+        val app = repo.entry(id)?.app ?: return@withContext emptyList()
+        val source = repo.sourceOf(app)
+        if (!source.supportsVersionHistory) return@withContext emptyList()
+        // Track-only follows tags or nothing installable; a rollback installs, so the
+        // history is asked for as an installing app would be.
+        source.getVersionHistory(app.url, app.additionalSettings + (SettingKeys.TRACK_ONLY to false))
+            .filter { it.apkUrls.isNotEmpty() }
+            .distinctBy { it.version }
+    }
+
+    /** Whether the source of [id] can list older releases at all, without asking it. */
+    fun supportsVersionHistory(id: String): Boolean {
+        val app = repo.entry(id)?.app ?: return false
+        return runCatching { repo.sourceOf(app).supportsVersionHistory }.getOrDefault(false)
+    }
+
+    /**
+     * Goes back to [details], an older release of [id]: downloaded and installed through
+     * the installer's rollback, which freezes the app where it lands. With
+     * [uninstallFirst] what is on the device - the app, or its clone - is removed first
+     * and its data goes with it.
+     */
+    fun rollback(id: String, details: ApkDetails, uninstallFirst: Boolean) {
         if (!synchronized(obtaining) { obtaining.add(id) }) return
         launchReporting {
             try {
-                if (installer.makeAnotherClone(id)) {
+                if (installer.rollback(id, details, prompts, uninstallFirst)) {
+                    _events.tryEmit(
+                        SourcesEvent.Message(
+                            getApplication<Application>().getString(R.string.rollback_done, details.version),
+                        ),
+                    )
+                    SourcesNotifications.cancel(getApplication(), SourcesNotifications.ID_UPDATES)
+                }
+            } finally {
+                synchronized(obtaining) { obtaining.remove(id) }
+            }
+        }
+    }
+
+    /**
+     * Makes one more clone of [id] next to the one there is: by default the first free
+     * clone package with a number badge, or the [name], [target] package and icon [style]
+     * the user chose in the form, built from the installed original or the latest release.
+     * The source keeps only its one tracked clone up to date; the new one is updated from
+     * the installed original, like any untracked clone.
+     */
+    fun makeAnotherClone(
+        id: String,
+        name: String? = null,
+        target: String? = null,
+        style: BadgeStyle = BadgeStyle.NUMBER,
+    ) {
+        if (!synchronized(obtaining) { obtaining.add(id) }) return
+        launchReporting {
+            try {
+                if (installer.makeAnotherClone(id, name, target, style)) {
                     _events.tryEmit(SourcesEvent.Message(Tr.get("msgInstalledOne")))
                 }
             } finally {
@@ -723,6 +779,26 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
             installer.uninstallApp(installedAs)
         } finally {
             _uninstalling.update { it - id }
+        }
+    }
+
+    /**
+     * Resumes a paused or cancelled download from the download manager: downloads (and
+     * installs) the app again, continuing from the kept partial file when the server
+     * supports ranges. A pause only stops the transfer at the next chunk, so the previous
+     * attempt may still be winding down - and still counted as obtaining - for a moment;
+     * wait for it to let go instead of having [obtain] drop the resume as a duplicate.
+     */
+    fun resumeDownload(id: String) {
+        viewModelScope.launch {
+            var waitedMs = 0L
+            while (waitedMs < RESUME_WAIT_MS &&
+                (synchronized(obtaining) { id in obtaining } || id in repo.downloads.value)
+            ) {
+                delay(RESUME_POLL_MS)
+                waitedMs += RESUME_POLL_MS
+            }
+            obtain(listOf(id))
         }
     }
 
@@ -791,6 +867,8 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private companion object {
+        private const val RESUME_WAIT_MS = 65_000L
+        private const val RESUME_POLL_MS = 500L
         const val SELF_URL = "https://github.com/jorabase/APK-Toolbox"
 
         /** Stores that hand out, by package name, the builds other stores publish. */

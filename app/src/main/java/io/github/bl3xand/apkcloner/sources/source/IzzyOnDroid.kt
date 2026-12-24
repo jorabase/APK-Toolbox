@@ -8,6 +8,8 @@ import io.github.bl3xand.apkcloner.sources.model.ApkDetails
 import org.jsoup.Jsoup
 
 class IzzyOnDroid : AppSource("IzzyOnDroid") {
+    override val supportsVersionHistory: Boolean get() = true
+
     private val fd = FDroid()
 
     init {
@@ -44,6 +46,19 @@ class IzzyOnDroid : AppSource("IzzyOnDroid") {
                 .selectFirst("h2")?.text()?.trim()
         }.getOrNull()
         if (title.isNullOrEmpty()) details else details.copy(names = details.names.copy(name = title))
+    } catch (e: Throwable) {
+        rethrowOrWrap(e)
+    }
+
+    override fun getVersionHistory(standardUrl: String, additionalSettings: Map<String, Any?>): List<ApkDetails> = try {
+        val appId = tryInferringAppId(standardUrl) ?: throw NoReleasesError()
+        fd.versionHistoryFromFDroidPackagesAPIResponse(
+            sourceRequest("https://apt.izzysoft.de/fdroid/api/v1/packages/$appId", additionalSettings),
+            "https://android.izzysoft.de/frepo/$appId",
+            standardUrl,
+            shortName,
+            additionalSettings,
+        )
     } catch (e: Throwable) {
         rethrowOrWrap(e)
     }

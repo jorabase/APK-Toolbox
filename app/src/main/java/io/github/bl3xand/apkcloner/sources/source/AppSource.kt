@@ -174,6 +174,21 @@ abstract class AppSource(
     open fun getLatestAPKDetails(standardUrl: String, additionalSettings: Map<String, Any?>): ApkDetails =
         throw NotImplementedSourceError()
 
+    /** Whether this source can list the older releases it offers, for going back to one. */
+    open val supportsVersionHistory: Boolean get() = false
+
+    /**
+     * The releases this source offers for the app, newest first, each with the files it can be
+     * installed from - the history a rollback picks from. Only releases with an installable
+     * file are listed, and the per-app filters that decide what counts as a release of this
+     * app (prereleases, title and file filters) apply as they do for the latest one. What
+     * must not hide a release here is what only guards an update offered on its own: the
+     * minimum update age and the fallback-to-older-releases choice - going back is asked for
+     * on purpose. Empty, the default, is for sources that only ever name their newest release.
+     */
+    open fun getVersionHistory(standardUrl: String, additionalSettings: Map<String, Any?>): List<ApkDetails> =
+        emptyList()
+
     /** Settings only this source has (shown before the common ones). */
     open val additionalSourceAppSpecificSettingFormItems: List<List<SettingItem>> get() = emptyList()
 

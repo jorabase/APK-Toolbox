@@ -29,6 +29,18 @@ class AppSettings(context: Context) {
             ?: InstallMethod.STOCK
         set(value) = put(SettingsKeys.INSTALL_METHOD, value.name)
 
+    /** Light, dark, or as the system is; the system is what the app always did. */
+    var themeMode: ThemeMode
+        get() = ThemeMode.entries.firstOrNull { it.name == prefs.getString(SettingsKeys.THEME_MODE, null) }
+            ?: ThemeMode.SYSTEM
+        set(value) = put(SettingsKeys.THEME_MODE, value.name)
+
+    /** The accent colour; the default leaves the dynamic colours of the theme alone. */
+    var accentColor: AccentColor
+        get() = AccentColor.entries.firstOrNull { it.name == prefs.getString(SettingsKeys.ACCENT_COLOR, null) }
+            ?: AccentColor.DEFAULT
+        set(value) = put(SettingsKeys.ACCENT_COLOR, value.name)
+
     /** What the background check covers: clones, apps tracked from sources, or both. */
     var checkClones: Boolean
         get() = prefs.getBoolean(SettingsKeys.CHECK_CLONES, true)

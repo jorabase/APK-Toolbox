@@ -12,6 +12,8 @@ import io.github.bl3xand.apkcloner.sources.model.TrackedApp
 
 /** Forgejo instances, codeberg.org by default. Releases follow GitHub's API shape. */
 class Codeberg : AppSource("Codeberg") {
+    override val supportsVersionHistory: Boolean get() = true
+
     private val gh = GitHub(hostChanged = true)
 
     override val shortName: String get() = "Codeberg"
@@ -85,6 +87,21 @@ class Codeberg : AppSource("Codeberg") {
                     .withQueryParameters(mapOf("per_page" to "100"))
                     .toString()
             },
+            null,
+        )
+    } catch (e: Throwable) {
+        rethrowOrWrap(e)
+    }
+
+    override fun getVersionHistory(standardUrl: String, additionalSettings: Map<String, Any?>): List<ApkDetails> = try {
+        val standardUri = Url.parse(standardUrl)
+        gh.fetchVersionHistory(
+            standardUri
+                .withPath("/api/v1/repos${standardUri.path}/releases")
+                .withQueryParameters(mapOf("per_page" to "100"))
+                .toString(),
+            standardUrl,
+            requestSettings(additionalSettings),
             null,
         )
     } catch (e: Throwable) {

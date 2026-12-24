@@ -11,6 +11,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Environment
 import androidx.core.content.FileProvider
+import io.github.bl3xand.apkcloner.R
 import io.github.bl3xand.apkcloner.clone.BadgeStyle
 import io.github.bl3xand.apkcloner.clone.ClonePackages
 import io.github.bl3xand.apkcloner.clone.build.ApkCloner
@@ -36,10 +37,14 @@ import io.github.bl3xand.apkcloner.sources.core.TimeBoxedRegex
 import io.github.bl3xand.apkcloner.sources.core.Tr
 import io.github.bl3xand.apkcloner.sources.core.Url
 import io.github.bl3xand.apkcloner.sources.data.AppEntry
+import io.github.bl3xand.apkcloner.sources.data.DownloadHistory
+import io.github.bl3xand.apkcloner.sources.data.DownloadOutcome
+import io.github.bl3xand.apkcloner.sources.data.DownloadRecord
 import io.github.bl3xand.apkcloner.sources.data.DownloadState
 import io.github.bl3xand.apkcloner.sources.data.SourcesRepository
 import io.github.bl3xand.apkcloner.sources.data.certHashesOf
 import io.github.bl3xand.apkcloner.sources.data.realInstalledVersionOf
+import io.github.bl3xand.apkcloner.sources.model.ApkDetails
 import io.github.bl3xand.apkcloner.sources.model.SettingKeys
 import io.github.bl3xand.apkcloner.sources.model.TrackedApp
 import io.github.bl3xand.apkcloner.sources.net.CancellationToken
@@ -129,9 +134,55 @@ class SourcesInstaller private constructor(private val context: Context) {
         }
     }
 
-    fun cancelDownload(appId: String) {
+    /**
+     * Stops the running download of [appId]. The partial file is kept, as it always has
+     * been, so downloading again resumes from it when the server supports ranges; the
+     * record left in the download manager offers exactly that resume. [discardPart] is
+     * appended for a caller that wants the part thrown away instead.
+     */
+    fun cancelDownload(appId: String, discardPart: Boolean = false) {
+        stopDownload(appId, DownloadOutcome.CANCELLED, discardPart)
+    }
+
+    /**
+     * Pauses the running download of [appId]. There is no way to hold the connection open:
+     * a blocked read times out and the retry would quietly carry on, so pausing stops the
+     * transfer and keeps the ".part" file. Resuming downloads again, and the downloader
+     * continues from that part when the server supports ranges (otherwise it starts over) -
+     * the download manager says exactly that.
+     */
+    fun pauseDownload(appId: String) {
+        stopDownload(appId, DownloadOutcome.PAUSED, discardPart = false)
+    }
+
+    private fun stopDownload(appId: String, outcome: DownloadOutcome, discardPart: Boolean) {
+        val running = repo.downloads.value[appId]
         cancellations[appId]?.cancel()
+        if (discardPart) {
+            // Deleting a ".part" its writer still holds is safe: the writes land in the
+            // unlinked file and are gone when it closes, and the cancelled writer stops at
+            // the next chunk anyway.
+            runCatching {
+                repo.apkDir.listFiles()?.forEach {
+                    if (it.isFile && it.name.startsWith("$appId-") && it.name.endsWith(".part")) it.delete()
+                }
+            }
+        }
         repo.setDownload(appId, null)
+        // Only a download that was actually running leaves a record; the installing phase
+        // (progress below zero) cannot be paused or resumed.
+        if (running != null && running.progress >= 0.0) {
+            DownloadHistory.record(
+                context,
+                DownloadRecord(
+                    appId = appId,
+                    name = running.name ?: repo.entry(appId)?.app?.finalName ?: appId,
+                    sizeBytes = running.receivedBytes ?: 0L,
+                    atMs = System.currentTimeMillis(),
+                    outcome = outcome,
+                ),
+            )
+        }
     }
 
     // ---- download ----------------------------------------------------------------------------
@@ -375,6 +426,20 @@ class SourcesInstaller private constructor(private val context: Context) {
             repo.apkDir.listFiles()?.forEach {
                 if (it.isFile && it.name.startsWith("${resolved.id}-") && it.path != renamed.path) it.delete()
             }
+            DownloadHistory.record(
+                context,
+                DownloadRecord(
+                    appId = resolved.id,
+                    name = resolved.finalName,
+                    sizeBytes = dir?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() }
+                        ?: renamed.length(),
+                    atMs = System.currentTimeMillis(),
+                    outcome = DownloadOutcome.COMPLETED,
+                    // Only a single kept APK can be installed again from the manager; a
+                    // bundle's folder is not offered as a file.
+                    filePath = renamed.path.takeIf { dir == null && it.endsWith(".apk", ignoreCase = true) },
+                ),
+            )
             return Downloaded(resolved.id, renamed, dir, splitSet = multipleApks)
         } finally {
             cancellations.remove(appIn.id)
@@ -530,6 +595,13 @@ class SourcesInstaller private constructor(private val context: Context) {
         keepFiles: Boolean = false,
         /** Chosen once by the caller for the whole pass; Installer.choose is not re-run here. */
         chosen: Installer? = null,
+        /**
+         * The user asked to go back to an older version on purpose and was warned: the
+         * downgrade is attempted anyway, and the system has the last word on it.
+         */
+        allowDowngrade: Boolean = false,
+        /** The version being installed, when it is not the latest one the source offers. */
+        installedVersionOverride: String? = null,
     ): Boolean {
         val entry = repo.entry(id) ?: throw SourceError(Tr.get("appNotFound"))
         val newInfo = facts(apks.first())
@@ -542,7 +614,7 @@ class SourcesInstaller private constructor(private val context: Context) {
             "Installing \"${newInfo.packageName}\" version \"${newInfo.versionName}\" (${newInfo.versionCode})" +
                 (installed?.let { " over \"${it.versionName}\" (${it.versionCodeLong})" } ?: ""),
         )
-        if (installed != null && newInfo.versionCode < installed.versionCodeLong &&
+        if (!allowDowngrade && installed != null && newInfo.versionCode < installed.versionCodeLong &&
             repo.installedInfo("com.berdik.letmedowngrade") == null && settings.showAppDowngradeError
         ) {
             apks.first().delete()
@@ -614,7 +686,9 @@ class SourcesInstaller private constructor(private val context: Context) {
         }
         AppLog.info(if (succeeded) "Installed $appId ${newInfo.versionName}" else "Install of $appId was not confirmed")
         if (succeeded) {
-            repo.entry(id)?.let { repo.saveApps(listOf(it.app.copy(installedVersion = it.app.latestVersion))) }
+            repo.entry(id)?.let {
+                repo.saveApps(listOf(it.app.copy(installedVersion = installedVersionOverride ?: it.app.latestVersion)))
+            }
             if (!keepFiles) apks.forEach { it.delete() }
         }
         return succeeded
@@ -626,6 +700,9 @@ class SourcesInstaller private constructor(private val context: Context) {
         background: Boolean,
         /** Chosen once for the whole pass, so the method cannot change under an install. */
         chosen: Installer,
+        /** A rollback the user asked for: see [installFiles]. */
+        allowDowngrade: Boolean = false,
+        installedVersionOverride: String? = null,
     ): Boolean {
         val id = downloaded.appId
         val entry = repo.entry(id) ?: return false
@@ -667,7 +744,10 @@ class SourcesInstaller private constructor(private val context: Context) {
                 entry.app.settings.getBool(SettingKeys.PRETEND_GOOGLE_PLAY)
             // Installed as a clone, the downloaded APK never reaches the device itself.
             val files = if (target != null) cloneOf(entry, apks, target) else apks
-            val installed = installFiles(id, target ?: id, files, background, pretendPlay, chosen = chosen)
+            val installed = installFiles(
+                id, target ?: id, files, background, pretendPlay, chosen = chosen,
+                allowDowngrade = allowDowngrade, installedVersionOverride = installedVersionOverride,
+            )
             if (target != null) {
                 cloneDir(id).deleteRecursively()
                 if (installed) {
@@ -679,7 +759,7 @@ class SourcesInstaller private constructor(private val context: Context) {
                             listOf(
                                 it.app.withSetting(SettingKeys.CLONE_ACTIVE, true)
                                     .withSetting(SettingKeys.CLONE_SOURCE_SIGNER, apkHashes.joinToString(","))
-                                    .copy(installedVersion = it.app.latestVersion),
+                                    .copy(installedVersion = installedVersionOverride ?: it.app.latestVersion),
                             ),
                         )
                     }
@@ -829,21 +909,37 @@ class SourcesInstaller private constructor(private val context: Context) {
     }
 
     /**
-     * Makes one more clone of [id] next to the one there is: the first free clone package
-     * (`.clone2`, `.clone3`, ...), named and badged with its number, with the permissions
-     * and patches the tracked clone is made with. Built from the installed original when
-     * there is one, else from the latest release. The tracked app is left exactly as it
-     * was - the source keeps only its one clone up to date, and this new one is updated
-     * from the installed original like any untracked clone. False when it did not install.
+     * Makes one more clone of [id] next to the one there is: by default the first free
+     * clone package (`.clone2`, `.clone3`, ...), named and badged with its number, or the
+     * [nameOverride], [targetOverride] package and icon [style] the user chose in the
+     * form, with the permissions and patches the tracked clone is made with. Built from
+     * the installed original when there is one, else from the latest release. The tracked
+     * app is left exactly as it was - the source keeps only its one clone up to date, and
+     * this new one is updated from the installed original like any untracked clone. False
+     * when it did not install, or when a chosen [targetOverride] cannot be used.
      */
-    suspend fun makeAnotherClone(id: String): Boolean = withContext(Dispatchers.IO) {
+    suspend fun makeAnotherClone(
+        id: String,
+        nameOverride: String? = null,
+        targetOverride: String? = null,
+        style: BadgeStyle = BadgeStyle.NUMBER,
+    ): Boolean = withContext(Dispatchers.IO) {
         val entry = repo.entry(id) ?: return@withContext false
         val taken = runCatching {
             packageManager.getInstalledPackages(0).mapTo(HashSet()) { it.packageName }
-        }.getOrDefault(emptySet())
-        val (target, number) = ClonePackages.nextFree(id, taken)
-        io.github.bl3xand.apkcloner.data.IconStyles.save(context, target, BadgeStyle.NUMBER)
-        val name = ClonePackages.label(entry.name, number)
+        }.getOrDefault(emptySet()) + listOfNotNull(entry.app.clonePackage, entry.app.cloneTarget)
+        val (nextTarget, nextNumber) = ClonePackages.nextFree(id, taken)
+        val target = targetOverride?.trim()?.takeIf { it.isNotEmpty() } ?: nextTarget
+        if (target == id || !CloneRequest.PACKAGE_NAME.matches(target) || target in taken) {
+            AppLog.warn("$id: another clone refused, $target cannot be used")
+            return@withContext false
+        }
+        val number = ClonePackages.numberOf(id, target) ?: nextNumber
+        // cloneOf reads the stored style back for this package, NONE included, so the
+        // chosen mark is what the build draws.
+        io.github.bl3xand.apkcloner.data.IconStyles.save(context, target, style)
+        val name = nameOverride?.trim()?.takeIf { it.isNotEmpty() } ?: ClonePackages.label(entry.name, number)
+        AppLog.info("$id: making another clone $target as \"$name\" (clone $number, $style)")
         val installedVersionBefore = entry.app.installedVersion
         repo.setDownload(id, DownloadState(-1.0))
         try {
@@ -1145,6 +1241,110 @@ class SourcesInstaller private constructor(private val context: Context) {
         installed.toList()
     }
 
+    /**
+     * Goes back to [details], an older release of [id] the source offers, through the same
+     * download and install an update takes. An app installed as a clone is rebuilt as that
+     * clone from the older release, with what the clone is made with. With [uninstallFirst]
+     * what is on the device is removed once the older release is downloaded - never before,
+     * so a failed download leaves the app as it was - and its data goes with it; without,
+     * the older release is installed over it and the data stays where the system allows a
+     * downgrade at all. A rollback that lands is frozen where it landed: updates are
+     * switched off for the app, so the newer release is not offered or installed again by
+     * itself; the switch on the app's page turns them back on. False when the user backed
+     * out of a question on the way.
+     */
+    suspend fun rollback(
+        id: String,
+        details: ApkDetails,
+        prompts: InstallPrompts?,
+        uninstallFirst: Boolean,
+    ): Boolean = withContext(Dispatchers.IO) {
+        val entry = repo.entry(id) ?: throw SourceError(Tr.get("appNotFound"))
+        if (details.apkUrls.isEmpty()) throw NoApkError()
+        // The older release in the shape a download takes, without touching the record:
+        // the latest version, the file the updates follow and the branch they follow stay
+        // what they are. The remembered file pick is left out on purpose, so the file
+        // chosen here - the same branch of the older release, where it can be told - is
+        // the one downloaded, not another file of it the pick happens to match by name.
+        val remembered = ApkFilter.resolvePreferredApk(
+            ApkFilter.storedPreferredApk(entry.app.settings.getStringOrNull(SettingKeys.PREFERRED_APK)),
+            details.apkUrls, entry.app.preferredApkIndex,
+        )
+        var rollbackApp = entry.app.copy(
+            latestVersion = details.version,
+            apkUrls = details.apkUrls,
+            otherAssetUrls = details.allAssetUrls,
+            // One file needs no pick; several with none remembered are asked about.
+            preferredApkIndex = remembered?.let { details.apkUrls.indexOf(it) }
+                ?: if (details.apkUrls.size == 1) 0 else -1,
+        ).withSetting(SettingKeys.PREFERRED_APK, "")
+        val picked = confirmAppFileUrl(rollbackApp, prompts, pickAnyAsset = false) ?: return@withContext false
+        val pickedIndex = details.apkUrls.indexOfFirst { it.url == picked.url }
+        if (pickedIndex >= 0) rollbackApp = rollbackApp.copy(preferredApkIndex = pickedIndex)
+        // A file signed differently from the installed build cannot go over it. Removing
+        // the installed build is already the plan with [uninstallFirst]; otherwise the
+        // question is asked before anything is downloaded, as for an update.
+        if (!uninstallFirst && prompts != null && checkClashWithInstalled(
+                rollbackApp, picked,
+                Clash(installedSigner = entry.certificateHashes.toSet(), offeredSigner = repo.storedApkCertHashes(id)),
+            ) && !removeForInstall(entry, prompts)
+        ) {
+            return@withContext false
+        }
+        AppLog.info("Rolling $id back from ${entry.app.installedVersion} to ${details.version}, uninstall first: $uninstallFirst")
+        val downloaded = downloadApp(rollbackApp, background = false)
+        val resolvedId = downloaded.appId
+        repo.setDownload(resolvedId, DownloadState(100.0))
+        try {
+            if (uninstallFirst) {
+                val current = repo.entry(resolvedId)?.app ?: entry.app
+                val devicePackage = current.devicePackage
+                val wasClone = current.clonePackage != null
+                if (repo.installedInfo(devicePackage) != null) {
+                    _uninstalling.update { it + resolvedId }
+                    val removed = try {
+                        Installer.uninstall(context, devicePackage)
+                    } finally {
+                        _uninstalling.update { it - resolvedId }
+                    }
+                    if (!removed || repo.installedInfo(devicePackage) != null) {
+                        throw SourceError(context.getString(R.string.rollback_uninstall_failed))
+                    }
+                }
+                // The record stops claiming an install that is gone, and the entry the
+                // install judges by is read fresh. Saving settles a clone whose package
+                // just went as not installed any more, so the clone this install makes
+                // is asked for again, the way a first clone install asks.
+                repo.entry(resolvedId)?.let {
+                    repo.saveApps(listOf(it.app.copy(installedVersion = null)), attemptToCorrectInstallStatus = false)
+                }
+                if (wasClone) installAsClone(resolvedId)
+            }
+            val installed = installDownloaded(
+                downloaded, prompts, background = false, chosen = installer(background = false),
+                allowDowngrade = true, installedVersionOverride = details.version,
+            )
+            if (installed) {
+                // Frozen where it landed: without this the newer release the source
+                // offers is an update again at once, and a background pass would undo
+                // the rollback the user just asked for.
+                repo.entry(resolvedId)?.let {
+                    repo.saveApps(
+                        listOf(
+                            it.app.withSetting(SettingKeys.NO_UPDATES, true)
+                                .copy(installedVersion = details.version),
+                        ),
+                    )
+                }
+                AppLog.info("Rolled $resolvedId back to ${details.version}; updates are off for it now")
+            }
+            installed
+        } finally {
+            repo.setDownload(resolvedId, null)
+            cloneRequests.remove(resolvedId)
+        }
+    }
+
     /** Saves a release file of each app into the Downloads folder. Returns the saved names. */
     suspend fun downloadAppAssets(appIds: List<String>, prompts: InstallPrompts): List<String> = withContext(Dispatchers.IO) {
         val errors = MultiAppMultiError()
@@ -1171,14 +1371,26 @@ class SourcesInstaller private constructor(private val context: Context) {
                     val progress: ProgressListener = { percent, received, total ->
                         SourcesNotifications.download(context, key, fileName, percent?.let { ceil(it).toInt() } ?: 0, received, total)
                     }
-                    source.downloadAsset(url, File(downloads, fileName), progress) { false } ?: Downloader.downloadFileWithRetry(
-                        url, fileName, true,
-                        progress,
-                        downloads,
-                        source.requestOptions(app.additionalSettings),
-                        useExisting = false,
-                        headers = source.getRequestHeaders(
-                            app.additionalSettings, url, forAPKDownload = ApkFilter.isApkOrContainerFile(fileName),
+                    val savedFile = source.downloadAsset(url, File(downloads, fileName), progress) { false }
+                        ?: Downloader.downloadFileWithRetry(
+                            url, fileName, true,
+                            progress,
+                            downloads,
+                            source.requestOptions(app.additionalSettings),
+                            useExisting = false,
+                            headers = source.getRequestHeaders(
+                                app.additionalSettings, url, forAPKDownload = ApkFilter.isApkOrContainerFile(fileName),
+                            ),
+                        )
+                    DownloadHistory.record(
+                        context,
+                        DownloadRecord(
+                            appId = app.id,
+                            name = fileName,
+                            sizeBytes = savedFile.length(),
+                            atMs = System.currentTimeMillis(),
+                            outcome = DownloadOutcome.COMPLETED,
+                            filePath = savedFile.path,
                         ),
                     )
                     SourcesNotifications.downloaded(context, fileName, rawUrl)

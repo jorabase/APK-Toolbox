@@ -1,0 +1,192 @@
+<resources>
+    <!-- Accent colour overlays, applied over Theme.ApkCloner in MainActivity when the user
+         picks an accent in the settings (settings/AppTheme.kt). Only the primary, secondary
+         and tertiary families change; surfaces keep the dynamic colours of the base theme.
+         The night file carries the dark tones of the same palettes. -->
+    <style name="ThemeOverlay.ApkCloner.Accent.Teal" parent="">
+        <item name="colorPrimary">#4BDBCD</item>
+        <item name="colorOnPrimary">#083732</item>
+        <item name="colorPrimaryContainer">#0A5049</item>
+        <item name="colorOnPrimaryContainer">#BAECE7</item>
+        <item name="colorPrimaryFixed">#BAECE7</item>
+        <item name="colorPrimaryFixedDim">#4BDBCD</item>
+        <item name="colorOnPrimaryFixed">#061F1D</item>
+        <item name="colorOnPrimaryFixedVariant">#0A5049</item>
+        <item name="colorSecondary">#ADCDCA</item>
+        <item name="colorOnSecondary">#1E3432</item>
+        <item name="colorSecondaryContainer">#2B4C49</item>
+        <item name="colorOnSecondaryContainer">#D8E5E4</item>
+        <item name="colorSecondaryFixed">#D8E5E4</item>
+        <item name="colorSecondaryFixedDim">#ADCDCA</item>
+        <item name="colorOnSecondaryFixed">#121E1D</item>
+        <item name="colorOnSecondaryFixedVariant">#2B4C49</item>
+        <item name="colorTertiary">#BDC5EA</item>
+        <item name="colorOnTertiary">#1C2B6A</item>
+        <item name="colorTertiaryContainer">#273D9E</item>
+        <item name="colorOnTertiaryContainer">#DEE2F2</item>
+        <item name="colorTertiaryFixed">#DEE2F2</item>
+        <item name="colorTertiaryFixedDim">#BDC5EA</item>
+        <item name="colorOnTertiaryFixed">#11193B</item>
+        <item name="colorOnTertiaryFixedVariant">#273D9E</item>
+        <item name="colorInversePrimary">#0C6A61</item>
+        <item name="colorSurfaceTint">#4BDBCD</item>
+        <item name="colorAccent">#4BDBCD</item>
+        <item name="android:colorAccent">#4BDBCD</item>
+        <item name="colorControlActivated">#4BDBCD</item>
+    </style>
+    <style name="ThemeOverlay.ApkCloner.Accent.Orange" parent="">
+        <item name="colorPrimary">#F1BC98</item>
+        <item name="colorOnPrimary">#502407</item>
+        <item name="colorPrimaryContainer">#753408</item>
+        <item name="colorOnPrimaryContainer">#F5DED0</item>
+        <item name="colorPrimaryFixed">#F5DED0</item>
+        <item name="colorPrimaryFixedDim">#F1BC98</item>
+        <item name="colorOnPrimaryFixed">#2D1506</item>
+        <item name="colorOnPrimaryFixedVariant">#753408</item>
+        <item name="colorSecondary">#D6C3B7</item>
+        <item name="colorOnSecondary">#3E2D21</item>
+        <item name="colorSecondaryContainer">#5B4130</item>
+        <item name="colorOnSecondaryContainer">#E9E1DC</item>
+        <item name="colorSecondaryFixed">#E9E1DC</item>
+        <item name="colorSecondaryFixedDim">#D6C3B7</item>
+        <item name="colorOnSecondaryFixed">#231A14</item>
+        <item name="colorOnSecondaryFixedVariant">#5B4130</item>
+        <item name="colorTertiary">#ADD459</item>
+        <item name="colorOnTertiary">#28350B</item>
+        <item name="colorTertiaryContainer">#394D0F</item>
+        <item name="colorOnTertiaryContainer">#DAE8BB</item>
+        <item name="colorTertiaryFixed">#DAE8BB</item>
+        <item name="colorTertiaryFixedDim">#ADD459</item>
+        <item name="colorOnTertiaryFixed">#171E07</item>
+        <item name="colorOnTertiaryFixedVariant">#394D0F</item>
+        <item name="colorInversePrimary">#9C4409</item>
+        <item name="colorSurfaceTint">#F1BC98</item>
+        <item name="colorAccent">#F1BC98</item>
+        <item name="android:colorAccent">#F1BC98</item>
+        <item name="colorControlActivated">#F1BC98</item>
+    </style>
+    <style name="ThemeOverlay.ApkCloner.Accent.Blue" parent="">
+        <item name="colorPrimary">#AACAEE</item>
+        <item name="colorOnPrimary">#0D3159</item>
+        <item name="colorPrimaryContainer">#114784</item>
+        <item name="colorOnPrimaryContainer">#D6E4F4</item>
+        <item name="colorPrimaryFixed">#D6E4F4</item>
+        <item name="colorPrimaryFixedDim">#AACAEE</item>
+        <item name="colorOnPrimaryFixed">#091C32</item>
+        <item name="colorOnPrimaryFixedVariant">#114784</item>
+        <item name="colorSecondary">#BCC8D6</item>
+        <item name="colorOnSecondary">#253140</item>
+        <item name="colorSecondaryContainer">#35485E</item>
+        <item name="colorOnSecondaryContainer">#DEE3E9</item>
+        <item name="colorSecondaryFixed">#DEE3E9</item>
+        <item name="colorSecondaryFixedDim">#BCC8D6</item>
+        <item name="colorOnSecondaryFixed">#151C24</item>
+        <item name="colorOnSecondaryFixedVariant">#35485E</item>
+        <item name="colorTertiary">#D2BEEB</item>
+        <item name="colorOnTertiary">#401D6B</item>
+        <item name="colorTertiaryContainer">#5D279E</item>
+        <item name="colorOnTertiaryContainer">#E8DFF3</item>
+        <item name="colorTertiaryFixed">#E8DFF3</item>
+        <item name="colorTertiaryFixedDim">#D2BEEB</item>
+        <item name="colorOnTertiaryFixed">#24123B</item>
+        <item name="colorOnTertiaryFixedVariant">#5D279E</item>
+        <item name="colorInversePrimary">#145EB1</item>
+        <item name="colorSurfaceTint">#AACAEE</item>
+        <item name="colorAccent">#AACAEE</item>
+        <item name="android:colorAccent">#AACAEE</item>
+        <item name="colorControlActivated">#AACAEE</item>
+    </style>
+    <style name="ThemeOverlay.ApkCloner.Accent.Purple" parent="">
+        <item name="colorPrimary">#D5BDEA</item>
+        <item name="colorOnPrimary">#431C66</item>
+        <item name="colorPrimaryContainer">#622697</item>
+        <item name="colorOnPrimaryContainer">#E9DFF2</item>
+        <item name="colorPrimaryFixed">#E9DFF2</item>
+        <item name="colorPrimaryFixedDim">#D5BDEA</item>
+        <item name="colorOnPrimaryFixed">#271139</item>
+        <item name="colorOnPrimaryFixedVariant">#622697</item>
+        <item name="colorSecondary">#CDC3D6</item>
+        <item name="colorOnSecondary">#382C42</item>
+        <item name="colorSecondaryContainer">#523F62</item>
+        <item name="colorOnSecondaryContainer">#E5E1E9</item>
+        <item name="colorSecondaryFixed">#E5E1E9</item>
+        <item name="colorSecondaryFixedDim">#CDC3D6</item>
+        <item name="colorOnSecondaryFixed">#1F1925</item>
+        <item name="colorOnSecondaryFixedVariant">#523F62</item>
+        <item name="colorTertiary">#E2BCD1</item>
+        <item name="colorOnTertiary">#501F3A</item>
+        <item name="colorTertiaryContainer">#762B54</item>
+        <item name="colorOnTertiaryContainer">#EFDEE7</item>
+        <item name="colorTertiaryFixed">#EFDEE7</item>
+        <item name="colorTertiaryFixedDim">#E2BCD1</item>
+        <item name="colorOnTertiaryFixed">#2D1321</item>
+        <item name="colorOnTertiaryFixedVariant">#762B54</item>
+        <item name="colorInversePrimary">#8330CB</item>
+        <item name="colorSurfaceTint">#D5BDEA</item>
+        <item name="colorAccent">#D5BDEA</item>
+        <item name="android:colorAccent">#D5BDEA</item>
+        <item name="colorControlActivated">#D5BDEA</item>
+    </style>
+    <style name="ThemeOverlay.ApkCloner.Accent.Pink" parent="">
+        <item name="colorPrimary">#EFB7CD</item>
+        <item name="colorOnPrimary">#5E1130</item>
+        <item name="colorPrimaryContainer">#881644</item>
+        <item name="colorOnPrimaryContainer">#F4DCE6</item>
+        <item name="colorPrimaryFixed">#F4DCE6</item>
+        <item name="colorPrimaryFixedDim">#EFB7CD</item>
+        <item name="colorOnPrimaryFixed">#360B1D</item>
+        <item name="colorOnPrimaryFixedVariant">#881644</item>
+        <item name="colorSecondary">#D8C0CA</item>
+        <item name="colorOnSecondary">#432833</item>
+        <item name="colorSecondaryContainer">#633A4B</item>
+        <item name="colorOnSecondaryContainer">#EAE0E4</item>
+        <item name="colorSecondaryFixed">#EAE0E4</item>
+        <item name="colorSecondaryFixedDim">#D8C0CA</item>
+        <item name="colorOnSecondaryFixed">#26171D</item>
+        <item name="colorOnSecondaryFixedVariant">#633A4B</item>
+        <item name="colorTertiary">#DFC2A2</item>
+        <item name="colorOnTertiary">#422C14</item>
+        <item name="colorTertiaryContainer">#613F1B</item>
+        <item name="colorOnTertiaryContainer">#EDE1D3</item>
+        <item name="colorTertiaryFixed">#EDE1D3</item>
+        <item name="colorTertiaryFixedDim">#DFC2A2</item>
+        <item name="colorOnTertiaryFixed">#25190C</item>
+        <item name="colorOnTertiaryFixedVariant">#613F1B</item>
+        <item name="colorInversePrimary">#B51B58</item>
+        <item name="colorSurfaceTint">#EFB7CD</item>
+        <item name="colorAccent">#EFB7CD</item>
+        <item name="android:colorAccent">#EFB7CD</item>
+        <item name="colorControlActivated">#EFB7CD</item>
+    </style>
+    <style name="ThemeOverlay.ApkCloner.Accent.Green" parent="">
+        <item name="colorPrimary">#8DD799</item>
+        <item name="colorOnPrimary">#113817</item>
+        <item name="colorPrimaryContainer">#175121</item>
+        <item name="colorOnPrimaryContainer">#CCEAD1</item>
+        <item name="colorPrimaryFixed">#CCEAD1</item>
+        <item name="colorPrimaryFixedDim">#8DD799</item>
+        <item name="colorOnPrimaryFixed">#0B200E</item>
+        <item name="colorOnPrimaryFixedVariant">#175121</item>
+        <item name="colorSecondary">#B6CCBA</item>
+        <item name="colorOnSecondary">#233426</item>
+        <item name="colorSecondaryContainer">#334D37</item>
+        <item name="colorOnSecondaryContainer">#DCE5DD</item>
+        <item name="colorSecondaryFixed">#DCE5DD</item>
+        <item name="colorSecondaryFixedDim">#B6CCBA</item>
+        <item name="colorOnSecondaryFixed">#151E16</item>
+        <item name="colorOnSecondaryFixedVariant">#334D37</item>
+        <item name="colorTertiary">#9ECFD3</item>
+        <item name="colorOnTertiary">#173538</item>
+        <item name="colorTertiaryContainer">#204D51</item>
+        <item name="colorOnTertiaryContainer">#D2E6E8</item>
+        <item name="colorTertiaryFixed">#D2E6E8</item>
+        <item name="colorTertiaryFixedDim">#9ECFD3</item>
+        <item name="colorOnTertiaryFixed">#0E1E20</item>
+        <item name="colorOnTertiaryFixedVariant">#204D51</item>
+        <item name="colorInversePrimary">#1D6C2A</item>
+        <item name="colorSurfaceTint">#8DD799</item>
+        <item name="colorAccent">#8DD799</item>
+        <item name="android:colorAccent">#8DD799</item>
+        <item name="colorControlActivated">#8DD799</item>
+    </style>
+</resources>

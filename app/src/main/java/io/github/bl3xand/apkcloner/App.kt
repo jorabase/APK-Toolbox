@@ -1,7 +1,9 @@
 package io.github.bl3xand.apkcloner
 
 import android.app.Application
+import androidx.appcompat.app.AppCompatDelegate
 import io.github.bl3xand.apkcloner.log.AppLog
+import io.github.bl3xand.apkcloner.settings.AppSettings
 import io.github.bl3xand.apkcloner.sources.core.Tr
 import io.github.bl3xand.apkcloner.sources.telegram.Telegram
 import io.github.bl3xand.apkcloner.sources.telegram.TelegramClient
@@ -15,6 +17,9 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         AppLog.init(this)
+        // The chosen light or dark, before any screen exists to be built in the wrong one.
+        // AppCompat keeps this only for the process, so it is set on every start.
+        AppCompatDelegate.setDefaultNightMode(AppSettings(this).themeMode.nightMode)
         TelegramClient.attach(this)
         Telegram.gateway = TelegramClient
         // A session ended from outside would otherwise only be noticed on the next add or check;

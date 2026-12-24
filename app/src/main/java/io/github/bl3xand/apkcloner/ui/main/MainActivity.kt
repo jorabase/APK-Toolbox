@@ -27,6 +27,7 @@ import io.github.bl3xand.apkcloner.R
 import io.github.bl3xand.apkcloner.compat.parcelable
 import io.github.bl3xand.apkcloner.compat.parcelableList
 import io.github.bl3xand.apkcloner.databinding.ActivityMainBinding
+import io.github.bl3xand.apkcloner.settings.AppSettings
 import io.github.bl3xand.apkcloner.sources.ui.SheetAction
 import io.github.bl3xand.apkcloner.sources.ui.SourcesDialogs
 import io.github.bl3xand.apkcloner.sources.ui.SourcesTab
@@ -81,6 +82,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The chosen accent colour, over the dynamic colours of the base theme and before
+        // anything is built from it. Sheets and dialogs wrap this activity, so the same
+        // overlay reaches them; the default accent applies nothing at all.
+        AppSettings(this).accentColor.overlayRes.takeIf { it != 0 }?.let { theme.applyStyle(it, true) }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)

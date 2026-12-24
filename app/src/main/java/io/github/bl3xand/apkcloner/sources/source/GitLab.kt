@@ -23,6 +23,8 @@ import io.github.bl3xand.apkcloner.sources.model.dig
 import io.github.bl3xand.apkcloner.sources.net.Http
 
 class GitLab(hostChanged: Boolean = false) : AppSource("GitLab") {
+    override val supportsVersionHistory: Boolean get() = true
+
     // Name parsing is the same as GitHub's.
     private val gh = GitHub(hostChanged = true)
 
@@ -90,64 +92,93 @@ class GitLab(hostChanged: Boolean = false) : AppSource("GitLab") {
         return "$assetUrl${if (Url.parse(assetUrl).query.isNullOrEmpty()) "?" else "&"}private_token=$pat"
     }
 
+    /**
+     * Every release of the project, newest first as GitLab lists them, each with the files
+     * it can be installed from. A track-only app follows the tags instead, which carry no
+     * files. The minimum update age and the fallback choice are the caller's: they guard an
+     * update offered on its own, and a rollback asked for on purpose answers them differently.
+     */
+    private fun fetchReleases(
+        standardUrl: String,
+        additionalSettings: Map<String, Any?>,
+        trackOnly: Boolean,
+    ): List<ApkDetails> {
+        val names = gh.getAppNames(standardUrl)
+        val project = "${Url.encodeComponent(names.author)}%2F${Url.encodeComponent(names.name)}"
+        val pat = getPATIfAny(if (hostChanged) additionalSettings else emptyMap())
+        val optionalAuth = if (pat != null) "private_token=$pat" else ""
+
+        val res0 = sourceRequest("https://${hosts[0]}/api/v4/projects/$project?$optionalAuth", additionalSettings)
+        Http.ensureSuccess(res0)
+        val projectId = (JsonValues.parse(res0.body).dig("id") as? Number)?.toLong() ?: throw NoReleasesError()
+
+        val releasesPath = if (trackOnly) "repository/tags" else "releases"
+        val query = listOfNotNull(optionalAuth.takeIf { it.isNotEmpty() }, "per_page=100").joinToString("&")
+        val res = sourceRequest(
+            "https://${hosts[0]}/api/v4/projects/$project/$releasesPath?$query", additionalSettings,
+        )
+        Http.ensureSuccess(res)
+        val json = JsonValues.parse(res.body).asList() ?: throw NoReleasesError()
+
+        // The "file" page of a job artifact is HTML; "raw" is the file itself.
+        val jobArtifact = Regex("^${Regex.escape(standardUrl)}/-/jobs/[0-9]+/artifacts/file/[^/]+")
+        return json.mapNotNull { e ->
+            val fromAssets = (e.dig("assets", "links").asList() ?: emptyList())
+                .mapNotNull { it.asMap() }
+                .filter {
+                    isApkAsset(
+                        (it["name"] as? String) ?: "",
+                        ((it["direct_asset_url"] ?: it["url"] ?: "") as String),
+                        it["link_type"] as? String,
+                    )
+                }
+                .map {
+                    val url = (it["direct_asset_url"] ?: it["url"] ?: "") as String
+                    val segments = if (url.isNotEmpty()) Url.parse(url).pathSegments else emptyList()
+                    NamedUrl((it["name"] as? String) ?: segments.lastOrNull() ?: "unknown", url)
+                }
+                .filter { it.name.isNotEmpty() }
+            // Files uploaded into the release notes are plain markdown links.
+            val fromDescription = ((e.dig("description") ?: "") as String)
+                .split("](").joinToString("\n")
+                .split(".apk)").joinToString(".apk\n")
+                .split(".xapk)").joinToString(".xapk\n")
+                .split(".apkm)").joinToString(".apkm\n")
+                .split(".apks)").joinToString(".apks\n")
+                .split('\n')
+                .filter { it.startsWith("/uploads/") && isApkOrContainerFile(it) }
+                .map { "https://${hosts[0]}/-/project/$projectId$it" }
+                .map { NamedUrl(Url.parse(it).pathSegments.last(), it) }
+            val apkUrls = LinkedHashMap<String, String>()
+            for (entry in fromAssets + fromDescription) apkUrls[entry.name] = entry.url
+            val version = (e.dig("tag_name") ?: e.dig("name"))?.toString() ?: return@mapNotNull null
+            val dateString = e.dig("released_at") ?: e.dig("created_at") ?: e.dig("commit", "created_at")
+            ApkDetails(
+                version,
+                apkUrls.map {
+                    NamedUrl(
+                        it.key,
+                        if (jobArtifact.containsMatchIn(it.value)) it.value.replaceFirst("/file/", "/raw/") else it.value,
+                    )
+                },
+                AppNames(names.author, names.name.split('/').last()),
+                releaseDate = Dates.tryParse(dateString?.toString()),
+            )
+        }
+    }
+
+    override fun getVersionHistory(standardUrl: String, additionalSettings: Map<String, Any?>): List<ApkDetails> = try {
+        fetchReleases(standardUrl, additionalSettings, trackOnly = false)
+            .filter { it.apkUrls.isNotEmpty() }
+            .take(MAX_HISTORY_RELEASES)
+    } catch (e: Throwable) {
+        rethrowOrWrap(e)
+    }
+
     override fun getLatestAPKDetails(standardUrl: String, additionalSettings: Map<String, Any?>): ApkDetails {
         try {
-            val names = gh.getAppNames(standardUrl)
-            val project = "${Url.encodeComponent(names.author)}%2F${Url.encodeComponent(names.name)}"
-            val pat = getPATIfAny(if (hostChanged) additionalSettings else emptyMap())
-            val optionalAuth = if (pat != null) "private_token=$pat" else ""
             val trackOnly = additionalSettings[SettingKeys.TRACK_ONLY] == true
-
-            val res0 = sourceRequest("https://${hosts[0]}/api/v4/projects/$project?$optionalAuth", additionalSettings)
-            Http.ensureSuccess(res0)
-            val projectId = (JsonValues.parse(res0.body).dig("id") as? Number)?.toLong() ?: throw NoReleasesError()
-
-            val releasesPath = if (trackOnly) "repository/tags" else "releases"
-            val query = listOfNotNull(optionalAuth.takeIf { it.isNotEmpty() }, "per_page=100").joinToString("&")
-            val res = sourceRequest(
-                "https://${hosts[0]}/api/v4/projects/$project/$releasesPath?$query", additionalSettings,
-            )
-            Http.ensureSuccess(res)
-            val json = JsonValues.parse(res.body).asList() ?: throw NoReleasesError()
-
-            var details = json.mapNotNull { e ->
-                val fromAssets = (e.dig("assets", "links").asList() ?: emptyList())
-                    .mapNotNull { it.asMap() }
-                    .filter {
-                        isApkAsset(
-                            (it["name"] as? String) ?: "",
-                            ((it["direct_asset_url"] ?: it["url"] ?: "") as String),
-                            it["link_type"] as? String,
-                        )
-                    }
-                    .map {
-                        val url = (it["direct_asset_url"] ?: it["url"] ?: "") as String
-                        val segments = if (url.isNotEmpty()) Url.parse(url).pathSegments else emptyList()
-                        NamedUrl((it["name"] as? String) ?: segments.lastOrNull() ?: "unknown", url)
-                    }
-                    .filter { it.name.isNotEmpty() }
-                // Files uploaded into the release notes are plain markdown links.
-                val fromDescription = ((e.dig("description") ?: "") as String)
-                    .split("](").joinToString("\n")
-                    .split(".apk)").joinToString(".apk\n")
-                    .split(".xapk)").joinToString(".xapk\n")
-                    .split(".apkm)").joinToString(".apkm\n")
-                    .split(".apks)").joinToString(".apks\n")
-                    .split('\n')
-                    .filter { it.startsWith("/uploads/") && isApkOrContainerFile(it) }
-                    .map { "https://${hosts[0]}/-/project/$projectId$it" }
-                    .map { NamedUrl(Url.parse(it).pathSegments.last(), it) }
-                val apkUrls = LinkedHashMap<String, String>()
-                for (entry in fromAssets + fromDescription) apkUrls[entry.name] = entry.url
-                val version = (e.dig("tag_name") ?: e.dig("name"))?.toString() ?: return@mapNotNull null
-                val dateString = e.dig("released_at") ?: e.dig("created_at") ?: e.dig("commit", "created_at")
-                ApkDetails(
-                    version,
-                    apkUrls.map { NamedUrl(it.key, it.value) },
-                    AppNames(names.author, names.name.split('/').last()),
-                    releaseDate = Dates.tryParse(dateString?.toString()),
-                )
-            }
+            var details = fetchReleases(standardUrl, additionalSettings, trackOnly)
             if (details.isEmpty()) throw NoReleasesError()
             // Prefer releases old enough for the minimum update age when there are any.
             val minAgeDays = effectiveMinUpdateAgeDays(additionalSettings)
@@ -163,20 +194,16 @@ class GitLab(hostChanged: Boolean = false) : AppSource("GitLab") {
                 result = details.first()
             }
             if (result.apkUrls.isEmpty() && !trackOnly) throw NoApkError()
-
-            // The "file" page of a job artifact is HTML; "raw" is the file itself.
-            val jobArtifact = Regex("^${Regex.escape(standardUrl)}/-/jobs/[0-9]+/artifacts/file/[^/]+")
-            return result.copy(
-                apkUrls = result.apkUrls.map {
-                    if (jobArtifact.containsMatchIn(it.url)) it.copy(url = it.url.replaceFirst("/file/", "/raw/")) else it
-                },
-            )
+            return result
         } catch (e: Throwable) {
             rethrowOrWrap(e)
         }
     }
 
     companion object {
+        /** How much of the history a rollback is offered; the API page holds twice that. */
+        private const val MAX_HISTORY_RELEASES = 50
+
         private val apkToken = Regex("(^|[^a-z])apk([^a-z]|$)", RegexOption.IGNORE_CASE)
 
         /**

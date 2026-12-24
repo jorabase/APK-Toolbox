@@ -4,16 +4,23 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.R as AppCompatR
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.R as MaterialR
@@ -28,9 +35,11 @@ import io.github.bl3xand.apkcloner.databinding.SheetSettingsBinding
 import io.github.bl3xand.apkcloner.install.PlayProtect
 import io.github.bl3xand.apkcloner.install.methods.Root
 import io.github.bl3xand.apkcloner.log.AppLog
+import io.github.bl3xand.apkcloner.settings.AccentColor
 import io.github.bl3xand.apkcloner.settings.AppLanguage
 import io.github.bl3xand.apkcloner.settings.AppSettings
 import io.github.bl3xand.apkcloner.settings.InstallMethod
+import io.github.bl3xand.apkcloner.settings.ThemeMode
 import io.github.bl3xand.apkcloner.shizuku.ShizukuBridge
 import io.github.bl3xand.apkcloner.shizuku.ShizukuState
 import io.github.bl3xand.apkcloner.sources.data.SourcesRepository
@@ -41,6 +50,7 @@ import io.github.bl3xand.apkcloner.sources.ui.SourcesDialogs
 import io.github.bl3xand.apkcloner.sources.ui.SourcesSettingsSheet
 import io.github.bl3xand.apkcloner.sources.ui.showLogSheet
 import io.github.bl3xand.apkcloner.ui.Messages
+import io.github.bl3xand.apkcloner.ui.dp
 import io.github.bl3xand.apkcloner.ui.expandFully
 import io.github.bl3xand.apkcloner.ui.showSheet
 import io.github.bl3xand.apkcloner.update.AutoUpdateWorker
@@ -181,6 +191,13 @@ class SettingsSheet : BottomSheetDialogFragment() {
         binding.toggleMethod.check(
             if (settings.installMethod == InstallMethod.SHIZUKU) R.id.buttonMethodShizuku else R.id.buttonMethodStock
         )
+        binding.toggleTheme.check(
+            when (settings.themeMode) {
+                ThemeMode.LIGHT -> R.id.buttonThemeLight
+                ThemeMode.DARK -> R.id.buttonThemeDark
+                ThemeMode.SYSTEM -> R.id.buttonThemeSystem
+            }
+        )
 
         binding.rowCheckUpdates.setOnClickListener { binding.switchCheckUpdates.toggle() }
         binding.switchCheckUpdates.setOnCheckedChangeListener { _, checked ->
@@ -212,6 +229,20 @@ class SettingsSheet : BottomSheetDialogFragment() {
             settings.installMethod = if (checkedId == R.id.buttonMethodShizuku) InstallMethod.SHIZUKU else InstallMethod.STOCK
             render()
         }
+        binding.toggleTheme.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            val mode = when (checkedId) {
+                R.id.buttonThemeLight -> ThemeMode.LIGHT
+                R.id.buttonThemeDark -> ThemeMode.DARK
+                else -> ThemeMode.SYSTEM
+            }
+            if (mode == settings.themeMode) return@addOnButtonCheckedListener
+            settings.themeMode = mode
+            // AppCompat rebuilds the screens itself when the light or dark actually changes;
+            // this sheet is restored with them, in the new theme.
+            AppCompatDelegate.setDefaultNightMode(mode.nightMode)
+        }
+        renderAccentSwatches()
 
         binding.buttonKeyCreate.setOnClickListener {
             confirmKeyChange { keyAction(R.string.key_created) { keys.generate(KEY_COMMON_NAME) } }
@@ -296,6 +327,76 @@ class SettingsSheet : BottomSheetDialogFragment() {
         Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
         Shizuku.removeBinderReceivedListener(shizukuBinderListener)
         _binding = null
+    }
+
+    /**
+     * One circle per accent colour, the chosen one ringed and ticked. The default has no
+     * colour of its own - it is whatever the system gives - so its circle is a colour wheel
+     * of the others. Picking one rebuilds the activity, which is where the accent overlay
+     * is applied; this sheet is restored with it and shows the new colour at once.
+     */
+    private fun renderAccentSwatches() {
+        val context = requireContext()
+        val row = binding.rowAccentSwatches
+        row.removeAllViews()
+        val chosen = settings.accentColor
+        binding.textAccentName.setText(accentNameRes(chosen))
+        for (accent in AccentColor.entries) {
+            val selected = accent == chosen
+            val circle = View(context).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    if (accent.swatch != 0) {
+                        setColor(accent.swatch)
+                    } else {
+                        gradientType = GradientDrawable.SWEEP_GRADIENT
+                        val wheel = AccentColor.entries.mapNotNull { it.swatch.takeIf { color -> color != 0 } }
+                        colors = (wheel + wheel.first()).toIntArray()
+                    }
+                    setStroke(
+                        context.dp(if (selected) 3 else 1),
+                        MaterialColors.getColor(
+                            binding.root,
+                            if (selected) MaterialR.attr.colorOnSurface else MaterialR.attr.colorOutlineVariant,
+                        ),
+                    )
+                }
+            }
+            val cell = FrameLayout(context).apply {
+                contentDescription = getString(accentNameRes(accent))
+                isClickable = true
+                isFocusable = true
+                isSelected = selected
+                val ripple = TypedValue()
+                if (context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)) {
+                    background = context.getDrawable(ripple.resourceId)
+                }
+                addView(circle, FrameLayout.LayoutParams(context.dp(36), context.dp(36), Gravity.CENTER))
+                if (selected) {
+                    addView(
+                        ImageView(context).apply { setImageResource(R.drawable.ic_check) },
+                        FrameLayout.LayoutParams(context.dp(20), context.dp(20), Gravity.CENTER),
+                    )
+                }
+                setOnClickListener {
+                    if (accent == settings.accentColor) return@setOnClickListener
+                    settings.accentColor = accent
+                    activity?.recreate()
+                }
+            }
+            row.addView(cell, LinearLayout.LayoutParams(0, context.dp(48), 1f))
+        }
+    }
+
+    @StringRes
+    private fun accentNameRes(accent: AccentColor): Int = when (accent) {
+        AccentColor.DEFAULT -> R.string.accent_default
+        AccentColor.TEAL -> R.string.accent_teal
+        AccentColor.ORANGE -> R.string.accent_orange
+        AccentColor.BLUE -> R.string.accent_blue
+        AccentColor.PURPLE -> R.string.accent_purple
+        AccentColor.PINK -> R.string.accent_pink
+        AccentColor.GREEN -> R.string.accent_green
     }
 
     private fun render() {

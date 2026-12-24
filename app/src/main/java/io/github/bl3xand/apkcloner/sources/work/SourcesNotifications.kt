@@ -36,6 +36,7 @@ object SourcesNotifications {
 
     const val EXTRA_APP_ID = "sourcesAppId"
     const val EXTRA_MESSAGE = "sourcesMessage"
+    const val EXTRA_DOWNLOADS = "sourcesDownloads"
 
     private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
 
@@ -56,13 +57,20 @@ object SourcesNotifications {
         return NotificationCompat.Builder(context, "sources_$channel").setSmallIcon(R.drawable.ic_notification)
     }
 
-    private fun openIntent(context: Context, requestCode: Int, appId: String? = null, message: String? = null) =
+    private fun openIntent(
+        context: Context,
+        requestCode: Int,
+        appId: String? = null,
+        message: String? = null,
+        downloads: Boolean = false,
+    ) =
         PendingIntent.getActivity(
             context, requestCode,
             Intent(context, MainActivity::class.java)
                 .putExtra(MainActivity.EXTRA_TAB, MainTabs.SOURCES)
                 .putExtra(EXTRA_APP_ID, appId)
                 .putExtra(EXTRA_MESSAGE, message)
+                .putExtra(EXTRA_DOWNLOADS, downloads)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -192,6 +200,8 @@ object SourcesNotifications {
             .setProgress(100, percent.coerceAtLeast(0), percent < 0)
             .setOnlyAlertOnce(true)
             .setOngoing(true)
+            // Tapping the progress notification opens the download manager.
+            .setContentIntent(openIntent(context, id, downloads = true))
         if (appId != null) {
             builder.addAction(
                 0, Tr.get("cancel"),

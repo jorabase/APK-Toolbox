@@ -13,6 +13,7 @@ import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.lifecycleScope
+import androidx.appcompat.R as AppCompatR
 import com.google.android.material.R as MaterialR
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import io.github.bl3xand.apkcloner.R
@@ -113,7 +114,7 @@ class AnalyzeSheet : BottomSheetDialogFragment() {
         }
         // Dangerous permissions are coloured and named as such, not just listed among the rest.
         val errorColor = TypedValue().also {
-            context.theme.resolveAttribute(MaterialR.attr.colorError, it, true)
+            context.theme.resolveAttribute(AppCompatR.attr.colorError, it, true)
         }.data
         val text = SpannableStringBuilder()
         analysis.permissions.forEachIndexed { index, permission ->

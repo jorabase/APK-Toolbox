@@ -83,6 +83,7 @@ class SourcesTab(private val activity: AppCompatActivity, private val binding: A
             activity.lifecycleScope.launch { dialogs.askFilter(state.filter)?.let(::applyFilter) }
         }
         binding.chipSourcesClearFilter.setOnClickListener { applyFilter(AppsFilter()) }
+        binding.chipSourcesDownloads.setOnClickListener { openDownloads() }
         activity.lifecycleScope.launch {
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
@@ -180,6 +181,9 @@ class SourcesTab(private val activity: AppCompatActivity, private val binding: A
             open.setUrl(url)
         }
     }
+
+    /** The download manager: active downloads, and the finished/paused history. */
+    fun openDownloads() = activity.showDownloadsSheet(viewModel)
 
     fun openApp(id: String) {
         if (viewModel.shownEntry(id) == null) return
@@ -344,6 +348,10 @@ class SourcesTab(private val activity: AppCompatActivity, private val binding: A
      * reference app's scheme. Returns true when the intent was one of those.
      */
     fun handleIntent(intent: Intent): Boolean {
+        if (intent.getBooleanExtra(SourcesNotifications.EXTRA_DOWNLOADS, false)) {
+            openDownloads()
+            return true
+        }
         intent.getStringExtra(SourcesNotifications.EXTRA_MESSAGE)?.let { message ->
             val lines = message.split('\n')
             activity.showSheet(lines.first(), message = lines.drop(1).joinToString("\n"), positive = Tr.get("close"))
