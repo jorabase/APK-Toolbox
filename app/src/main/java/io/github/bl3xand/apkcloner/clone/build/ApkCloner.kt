@@ -137,23 +137,30 @@ class ApkCloner(private val context: Context) {
                 // method limit) must not take the helper - the write would fail and ship a
                 // clone without the class its other dexes call.
                 val helperDex = originalCertificate?.let {
-                    val dexEntries = ZipFile(apk).use { zip ->
-                        zip.entries().toList().filter { it.name.matches(Regex("classes\\d*\\.dex")) }
-                    }
-                    SignatureSpoof.helperDex(
-                        dexEntries.map { it.name },
-                        dexEntries.map { entry ->
-                            ZipFile(apk).use { zip ->
-                                zip.getInputStream(entry).use { input ->
-                                    val header = ByteArray(92)
-                                    input.readNBytes(header, 0, 92)
+                    val dexNames = ArrayList<String>()
+                    val methodCounts = ArrayList<Int>()
+                    ZipFile(apk).use { zip ->
+                        val header = ByteArray(92)
+                        for (entry in zip.entries()) {
+                            if (!ApkRebuilder.isDexEntry(entry.name)) continue
+                            val count = zip.getInputStream(entry).use { input ->
+                                var read = 0
+                                while (read < header.size) {
+                                    val got = input.read(header, read, header.size - read)
+                                    if (got <= 0) break
+                                    read += got
+                                }
+                                if (read < header.size) 0 else {
                                     // method_ids_size, little-endian, at offset 88 of the dex header.
-                                    ((header[91].toLong() and 0xff) shl 24) or ((header[90].toLong() and 0xff) shl 16) or
-                                        ((header[89].toLong() and 0xff) shl 8) or (header[88].toLong() and 0xff)
-                                }.toInt()
+                                    (((header[91].toLong() and 0xff) shl 24) or ((header[90].toLong() and 0xff) shl 16) or
+                                        ((header[89].toLong() and 0xff) shl 8) or (header[88].toLong() and 0xff)).toInt()
+                                }
                             }
-                        },
-                    )
+                            dexNames += entry.name
+                            methodCounts += count
+                        }
+                    }
+                    SignatureSpoof.helperDex(dexNames, methodCounts)
                 }
                 val dexPatcher: ((String, ByteArray, () -> Unit) -> ByteArray)? = when {
                     request.bypassSignatureCheck || request.renameAlias || request.keepAlive || originalCertificate != null || request.mimicry ->

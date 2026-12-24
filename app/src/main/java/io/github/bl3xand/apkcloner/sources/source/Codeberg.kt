@@ -84,7 +84,7 @@ class Codeberg : AppSource("Codeberg") {
                 val standardUri = Url.parse(standardUrl)
                 standardUri
                     .withPath("/api/v1/repos${standardUri.path}/${if (useTagUrl) "tags" else "releases"}")
-                    .withQueryParameters(mapOf("per_page" to "100"))
+                    .withQueryParameters(mapOf("limit" to "50"))
                     .toString()
             },
             null,
@@ -98,7 +98,7 @@ class Codeberg : AppSource("Codeberg") {
         gh.fetchVersionHistory(
             standardUri
                 .withPath("/api/v1/repos${standardUri.path}/releases")
-                .withQueryParameters(mapOf("per_page" to "100"))
+                .withQueryParameters(mapOf("limit" to "50"))
                 .toString(),
             standardUrl,
             requestSettings(additionalSettings),

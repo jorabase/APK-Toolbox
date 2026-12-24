@@ -373,4 +373,7 @@
     <string name="clone_lock_saved">PIN saved</string>
     <string name="clone_lock_removed">PIN removed</string>
     <string name="tracked_clones_list">Updated from this source: %1$s</string>
+    <string name="sources_partial_clone_update">Impossibile aggiornare %1$d cloni su %2$d</string>
+    <string name="clone_custom_icon_removed">Icona personalizzata rimossa</string>
+    <string name="batch_cancelled_suffix">(annullato)</string>
 </resources>

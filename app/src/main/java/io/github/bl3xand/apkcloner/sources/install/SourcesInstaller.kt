@@ -717,8 +717,9 @@ class SourcesInstaller private constructor(private val context: Context) {
         // As a clone when that is how the app is installed already, or when this install was
         // asked to make the clone that is set up.
         // Every clone of this app is kept up to date from the source, not only the first.
+        val hadCloneRequest = cloneRequests.remove(id)
         val targets = entry.app.clonePackages.ifEmpty {
-            if (cloneRequests.remove(id)) entry.app.cloneTargets else emptyList()
+            if (hadCloneRequest) entry.app.cloneTargets else emptyList()
         }
         val target = targets.firstOrNull()
         val apkHashes = apkCertHashes(apks)
@@ -750,13 +751,13 @@ class SourcesInstaller private constructor(private val context: Context) {
             // Each clone is built and installed in turn from the same download; one
             // failing does not stop the others, and the failure is said out loud.
             var installed = false
+            var cloneFailures = 0
             if (target == null) {
                 installed = installFiles(
                     id, id, apks, background, pretendPlay, chosen = chosen,
                     allowDowngrade = allowDowngrade, installedVersionOverride = installedVersionOverride,
                 )
             } else {
-                var failures = 0
                 for ((index, cloneTarget) in targets.withIndex()) {
                     val label = if (index == 0) null else repo.installedInfo(cloneTarget)
                         ?.applicationInfo?.loadLabel(packageManager)?.toString()
@@ -771,15 +772,18 @@ class SourcesInstaller private constructor(private val context: Context) {
                     }.onFailure {
                         AppLog.error("Clone $cloneTarget of $id failed: ${it.message}")
                     }.getOrDefault(false)
-                    if (ok) installed = true else failures++
+                    if (ok) installed = true else cloneFailures++
                     cloneDir(id).deleteRecursively()
                 }
-                if (failures > 0) AppLog.error("$id: $failures of ${targets.size} clones did not update")
+                if (cloneFailures > 0) AppLog.error("$id: $cloneFailures of ${targets.size} clones did not update")
             }
+            val allSucceeded = installed && cloneFailures == 0
             if (target != null) {
                 cloneDir(id).deleteRecursively()
                 if (installed) {
-                    apks.forEach { it.delete() }
+                    // Only clear the downloaded files and advance installedVersion when every
+                    // clone actually updated; partial failure keeps the app due for update.
+                    if (allSucceeded) apks.forEach { it.delete() }
                     // From here on the clone is what the app is installed as. The signer is what
                     // the next release is held against, as the system would for an app of its own.
                     repo.entry(id)?.let {
@@ -787,7 +791,13 @@ class SourcesInstaller private constructor(private val context: Context) {
                             listOf(
                                 it.app.withSetting(SettingKeys.CLONE_ACTIVE, true)
                                     .withSetting(SettingKeys.CLONE_SOURCE_SIGNER, apkHashes.joinToString(","))
-                                    .copy(installedVersion = installedVersionOverride ?: it.app.latestVersion),
+                                    .copy(
+                                        installedVersion = if (allSucceeded) {
+                                            installedVersionOverride ?: it.app.latestVersion
+                                        } else {
+                                            it.app.installedVersion
+                                        },
+                                    ),
                             ),
                         )
                     }
@@ -795,18 +805,21 @@ class SourcesInstaller private constructor(private val context: Context) {
             }
             if (background) {
                 val app = repo.entry(id)?.app ?: entry.app
-                if (chosen is StockInstaller && !installed) {
+                if (chosen is StockInstaller && !allSucceeded) {
                     SourcesNotifications.possiblyUpdated(context, app)
                 } else {
-                    SourcesNotifications.silentUpdate(context, app, installed)
+                    SourcesNotifications.silentUpdate(context, app, allSucceeded)
                 }
             }
-            if (installed) {
+            if (allSucceeded) {
                 SourcesNotifications.cancel(context, SourcesNotifications.ID_UPDATES)
                 downloaded.dir?.deleteRecursively()
                 if (downloaded.dir != null) downloaded.file.delete()
             }
-            return installed
+            if (cloneFailures > 0 && !background) {
+                throw SourceError(context.getString(R.string.sources_partial_clone_update, cloneFailures, targets.size))
+            }
+            return allSucceeded
         } finally {
             repo.setDownload(id, null)
         }
@@ -963,16 +976,15 @@ class SourcesInstaller private constructor(private val context: Context) {
             return@withContext false
         }
         val number = ClonePackages.numberOf(id, target) ?: nextNumber
-        // cloneOf reads the stored style back for this package, NONE included, so the
-        // chosen mark is what the build draws.
-        io.github.bl3xand.apkcloner.data.IconStyles.save(context, target, style)
         val name = nameOverride?.trim()?.takeIf { it.isNotEmpty() } ?: ClonePackages.label(entry.name, number)
         AppLog.info("$id: making another clone $target as \"$name\" (clone $number, $style)")
         val installedVersionBefore = entry.app.installedVersion
         repo.setDownload(id, DownloadState(-1.0))
         try {
-            val original = repo.installedInfo(id)?.applicationInfo
-            val apks = if (original != null) {
+            val originalInfo = repo.installedInfo(id)
+            val original = originalInfo?.applicationInfo
+            val originalVersion = originalInfo?.versionName?.takeIf { it.isNotBlank() }
+            val apks = if (original?.sourceDir != null) {
                 AppLog.info("$id: another clone $target is made from the installed app, nothing is downloaded")
                 listOf(File(original.sourceDir)) + original.splitSourceDirs.orEmpty().map(::File)
             } else {
@@ -989,15 +1001,20 @@ class SourcesInstaller private constructor(private val context: Context) {
             }
             val pretendPlay = settings.shizukuPretendToBeGooglePlay ||
                 entry.app.settings.getBool(SettingKeys.PRETEND_GOOGLE_PLAY)
-            val installed = installFiles(id, target, cloneOf(entry, apks, target, name), background = false, pretendPlay = pretendPlay)
+            val installed = installFiles(
+                id, target, cloneOf(entry, apks, target, name, styleOverride = style),
+                background = false, pretendPlay = pretendPlay,
+            )
             if (installed) {
+                // Only save the icon style once the clone is actually installed.
+                io.github.bl3xand.apkcloner.data.IconStyles.save(context, target, style)
                 // The new clone is tracked like the first: the source updates every clone.
                 repo.entry(id)?.let {
                     repo.saveApps(
                         listOf(
-                            it.app.withCloneTargets(it.app.cloneTargets + target)
+                            it.app.withCloneTargets((it.app.cloneTargets + target).distinct())
                                 .withSetting(SettingKeys.CLONE_ACTIVE, true)
-                                .copy(installedVersion = installedVersionBefore ?: it.app.installedVersion),
+                                .copy(installedVersion = installedVersionBefore ?: originalVersion ?: it.app.installedVersion),
                         ),
                     )
                 }
@@ -1022,6 +1039,8 @@ class SourcesInstaller private constructor(private val context: Context) {
         target: String,
         /** The name for a clone made next to the tracked one; null keeps the set-up name. */
         nameOverride: String? = null,
+        /** Overrides the stored style before the clone is confirmed installed. */
+        styleOverride: BadgeStyle? = null,
     ): List<File> {
         var app = entry.app
         val cloner = ApkCloner(context)
@@ -1047,7 +1066,8 @@ class SourcesInstaller private constructor(private val context: Context) {
         val customIcon = io.github.bl3xand.apkcloner.data.CustomIcons.load(context, target)
         // A stored style is the user's choice; the badge switch alone means the old dot.
         // The switch off and no picture means no mark at all.
-        val badgeStyle = io.github.bl3xand.apkcloner.data.IconStyles.load(context, target)
+        val badgeStyle = styleOverride
+            ?: io.github.bl3xand.apkcloner.data.IconStyles.load(context, target)
             ?: if (app.settings.getBool(SettingKeys.CLONE_BADGE)) io.github.bl3xand.apkcloner.clone.BadgeStyle.DOT
             else io.github.bl3xand.apkcloner.clone.BadgeStyle.NONE
         val icon = info?.appInfo?.takeIf { badgeStyle != io.github.bl3xand.apkcloner.clone.BadgeStyle.NONE || customIcon != null }?.apply {
@@ -1332,17 +1352,19 @@ class SourcesInstaller private constructor(private val context: Context) {
         try {
             if (uninstallFirst) {
                 val current = repo.entry(resolvedId)?.app ?: entry.app
-                val devicePackage = current.devicePackage
+                val packagesToRemove = current.clonePackages.ifEmpty { listOf(current.devicePackage) }
                 val wasClone = current.clonePackage != null
-                if (repo.installedInfo(devicePackage) != null) {
-                    _uninstalling.update { it + resolvedId }
-                    val removed = try {
-                        Installer.uninstall(context, devicePackage)
-                    } finally {
-                        _uninstalling.update { it - resolvedId }
-                    }
-                    if (!removed || repo.installedInfo(devicePackage) != null) {
-                        throw SourceError(context.getString(R.string.rollback_uninstall_failed))
+                for (pkg in packagesToRemove) {
+                    if (repo.installedInfo(pkg) != null) {
+                        _uninstalling.update { it + resolvedId }
+                        val removed = try {
+                            Installer.uninstall(context, pkg)
+                        } finally {
+                            _uninstalling.update { it - resolvedId }
+                        }
+                        if (!removed || repo.installedInfo(pkg) != null) {
+                            throw SourceError(context.getString(R.string.rollback_uninstall_failed))
+                        }
                     }
                 }
                 // The record stops claiming an install that is gone, and the entry the

@@ -1,9 +1,11 @@
 package io.github.bl3xand.apkcloner.ui.clone
 
 import android.content.DialogInterface
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
+import io.github.bl3xand.apkcloner.data.CustomIcons
+import io.github.bl3xand.apkcloner.ui.Messages
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -51,39 +53,33 @@ class CloneSheet : BottomSheetDialogFragment() {
     }
 
     private val pickIcon = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            val bitmap = runCatching {
-                requireContext().contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-            }.getOrNull()
-            if (bitmap != null) {
-                val source = viewModel.cloning.selected
-                val installed = source != null && !source.apkPaths.first().startsWith(requireContext().cacheDir.path)
-                if (installed && !IconBadger(requireContext()).canUseCustomIcon(source.appInfo)) {
-                    // A vector icon cannot take a photo. Say so now instead of building a
-                    // clone that looks unchanged; the chosen mark style is used instead.
-                    val context = requireContext()
-                    viewLifecycleOwner.lifecycleScope.launch {
-                        context.confirm(
-                            getString(R.string.clone_custom_icon),
-                            getString(R.string.clone_custom_icon_unsupported),
-                            confirmText = getString(android.R.string.ok),
-                            cancelText = null,
-                        )
-                    }
-                } else {
-                    viewModel.cloning.customIcon = downscale(bitmap)
-                    renderCustomIcon()
-                }
+        if (uri == null) return@registerForActivityResult
+        val source = viewModel.cloning.selected
+        val appContext = requireContext().applicationContext
+        val firstPath = source?.apkPaths?.firstOrNull()
+        val installed = firstPath != null && !firstPath.startsWith(appContext.cacheDir.path)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val supported = withContext(Dispatchers.IO) {
+                !installed || source == null || IconBadger(appContext).canUseCustomIcon(source.appInfo)
+            }
+            if (!supported) {
+                if (!isAdded) return@launch
+                // A vector icon cannot take a photo. Say so now instead of building a
+                // clone that looks unchanged; the chosen mark style is used instead.
+                requireContext().confirm(
+                    getString(R.string.clone_custom_icon),
+                    getString(R.string.clone_custom_icon_unsupported),
+                    confirmText = getString(android.R.string.ok),
+                    cancelText = null,
+                )
+                return@launch
+            }
+            val bitmap = withContext(Dispatchers.IO) { CustomIcons.decodeFromUri(appContext, uri) }
+            if (bitmap != null && isAdded) {
+                viewModel.cloning.customIcon = bitmap
+                renderCustomIcon()
             }
         }
-    }
-
-    /** Keeps a picked picture at icon size, so a huge photo does not bloat the clone. */
-    private fun downscale(bitmap: Bitmap): Bitmap {
-        val side = maxOf(bitmap.width, bitmap.height)
-        if (side <= 1024) return bitmap
-        val scale = 1024f / side
-        return Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true)
     }
 
     /** The style chips follow the badge switch and the controller's chosen style. */
@@ -120,7 +116,7 @@ class CloneSheet : BottomSheetDialogFragment() {
         val source = viewModel.cloning.selected ?: return dismiss()
 
         // An APK picked from storage is not installed, so it has no settings page to open.
-        val installed = !source.apkPaths.first().startsWith(requireContext().cacheDir.path)
+        val installed = source.apkPaths.firstOrNull()?.startsWith(requireContext().cacheDir.path) == false
         binding.appCard.bind(source, source.packageName.takeIf { installed })
         if (savedInstanceState == null) {
             val (packageName, name) = viewModel.cloning.suggest(source)
@@ -156,8 +152,10 @@ class CloneSheet : BottomSheetDialogFragment() {
         binding.buttonInstall.setOnClickListener { viewModel.cloning.installResult() }
         binding.options.buttonCustomIcon.setOnClickListener { pickIcon.launch("image/*") }
         binding.options.buttonCustomIcon.setOnLongClickListener {
+            val hadIcon = viewModel.cloning.customIcon != null
             viewModel.cloning.customIcon = null
             renderCustomIcon()
+            if (hadIcon) Messages.show(getString(R.string.clone_custom_icon_removed))
             true
         }
         renderCustomIcon()
@@ -210,7 +208,7 @@ class CloneSheet : BottomSheetDialogFragment() {
         binding.notice.look(trouble = true)
         binding.notice.textNotice.setText(R.string.clone_conflict)
         val source = viewModel.cloning.selected
-        val isSource = source != null && source.packageName == target && !source.apkPaths.first().startsWith(requireContext().cacheDir.path)
+        val isSource = source != null && source.packageName == target && source.apkPaths.firstOrNull()?.startsWith(requireContext().cacheDir.path) == false
         // Once the clone is built, the app it was made from is no longer needed for it.
         binding.notice.buttonNotice.isVisible = !isSource || viewModel.cloning.state.value is CloneState.Done
         binding.notice.buttonNotice.setText(R.string.clone_conflict_remove)
@@ -282,7 +280,8 @@ class CloneSheet : BottomSheetDialogFragment() {
 
     private fun pickPermissions(source: ApkSource) {
         val context = requireContext()
-        context.pickClonePermissions(context.requestedPermissionsOf(source.apkPaths.first()), viewModel.cloning.removedPermissions) { removed ->
+        val firstPath = source.apkPaths.firstOrNull() ?: return
+        context.pickClonePermissions(context.requestedPermissionsOf(firstPath), viewModel.cloning.removedPermissions) { removed ->
             viewModel.cloning.removedPermissions = removed
             renderPermissions()
         }

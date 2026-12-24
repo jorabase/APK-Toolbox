@@ -1,6 +1,7 @@
 package io.github.bl3xand.apkcloner.ui.apps
 
 import android.app.Application
+import android.content.pm.PackageInstaller
 import android.net.Uri
 import io.github.bl3xand.apkcloner.R
 import io.github.bl3xand.apkcloner.compat.archiveInfoOrNull
@@ -57,7 +58,12 @@ class ApkOutput(
     }
 
     /** Returns once the install has actually ended, so progress can be shown for all of it. */
-    suspend fun install(apks: List<File>) = coroutineScope {
+    suspend fun install(apks: List<File>) {
+        installAndReport(apks)
+    }
+
+    /** Installs [apks] and returns true only when the installer reported success. */
+    suspend fun installAndReport(apks: List<File>): Boolean = coroutineScope {
         // What lands on the device is the first APK's package (the base of a split set), read
         // from the file itself as SourcesInstaller reads it: the system is asked first, and a
         // base it will not read alone is peeked at here.
@@ -70,17 +76,19 @@ class ApkOutput(
         // must not open two installer sessions for it or stack their prompts - the same
         // coordination SourcesInstaller and AutoUpdateWorker go through, which this driver
         // was the one to skip.
-        val runInstall: suspend () -> Unit = {
+        val runInstall: suspend () -> Boolean = {
             when (val outcome = Installer.choose(application, background = false).install(application, apks)) {
                 is InstallOutcome.Pending -> {
                     // The outcome is reported by this app's own sheets, not by the receiver.
                     InstallReceiver.claimSelfReport(outcome.sessionId)
-                    withTimeoutOrNull(INSTALL_TIMEOUT_MS) { InstallReceiver.awaitSession(outcome.sessionId) }
+                    val result = withTimeoutOrNull(INSTALL_TIMEOUT_MS) { InstallReceiver.awaitSession(outcome.sessionId) }
+                    result?.status == PackageInstaller.STATUS_SUCCESS
                 }
-                InstallOutcome.Success -> Unit
+                InstallOutcome.Success -> true
                 is InstallOutcome.Failed -> {
                     AppLog.error("Install failed: ${outcome.reason}")
                     events.tryEmit(MainEvent.Message(R.string.install_failed, outcome.reason))
+                    false
                 }
             }
         }

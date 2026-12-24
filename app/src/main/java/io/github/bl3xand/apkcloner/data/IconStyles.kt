@@ -11,10 +11,11 @@ import java.io.File
  */
 object IconStyles {
 
-    private fun file(context: Context, clonePackage: String): File {
-        val safe = clonePackage.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        return File(File(context.filesDir, "icon-styles"), "$safe.txt")
-    }
+    private fun file(filesDir: File, clonePackage: String): File =
+        File(File(filesDir, "icon-styles"), "${CustomIcons.safeName(clonePackage)}.txt")
+
+    private fun file(context: Context, clonePackage: String): File =
+        file(context.filesDir, clonePackage)
 
     fun load(context: Context, clonePackage: String): BadgeStyle? {
         val file = file(context, clonePackage)
@@ -22,10 +23,20 @@ object IconStyles {
         return BadgeStyle.of(runCatching { file.readText().trim() }.getOrNull())
     }
 
-    fun save(context: Context, clonePackage: String, style: BadgeStyle) {
-        val file = file(context, clonePackage)
-        file.parentFile?.mkdirs()
-        runCatching { file.writeText(style.name) }
+    fun save(context: Context, clonePackage: String, style: BadgeStyle) =
+        saveToDir(context.filesDir, clonePackage, style)
+
+    fun saveToDir(filesDir: File, clonePackage: String, style: BadgeStyle) {
+        val target = file(filesDir, clonePackage)
+        target.parentFile?.mkdirs()
+        val temp = File(target.parentFile, "${target.name}.tmp")
+        runCatching {
+            temp.writeText(style.name)
+            if (!temp.renameTo(target)) {
+                temp.copyTo(target, overwrite = true)
+                temp.delete()
+            }
+        }.onFailure { temp.delete() }
     }
 
     fun delete(context: Context, clonePackage: String) {

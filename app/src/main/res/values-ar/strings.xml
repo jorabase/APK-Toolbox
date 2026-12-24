@@ -381,4 +381,7 @@
     <string name="clone_lock_saved">PIN saved</string>
     <string name="clone_lock_removed">PIN removed</string>
     <string name="tracked_clones_list">Updated from this source: %1$s</string>
+    <string name="sources_partial_clone_update">تعذر تحديث %1$d من %2$d نسخ</string>
+    <string name="clone_custom_icon_removed">تمت إزالة الأيقونة المخصصة</string>
+    <string name="batch_cancelled_suffix">(تم الإلغاء)</string>
 </resources>

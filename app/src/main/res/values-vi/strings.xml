@@ -371,4 +371,7 @@
     <string name="clone_lock_saved">PIN saved</string>
     <string name="clone_lock_removed">PIN removed</string>
     <string name="tracked_clones_list">Updated from this source: %1$s</string>
+    <string name="sources_partial_clone_update">Không thể cập nhật %1$d trong %2$d bản sao</string>
+    <string name="clone_custom_icon_removed">Đã xóa biểu tượng tùy chỉnh</string>
+    <string name="batch_cancelled_suffix">(đã hủy)</string>
 </resources>

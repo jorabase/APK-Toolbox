@@ -55,7 +55,7 @@ object DownloadHistory {
                         sizeBytes = o.optLong("size"),
                         atMs = o.optLong("at"),
                         outcome = runCatching { DownloadOutcome.valueOf(o.optString("outcome")) }
-                            .getOrDefault(DownloadOutcome.COMPLETED),
+                            .getOrNull() ?: return@mapNotNull null,
                         filePath = o.optString("path").takeIf { it.isNotEmpty() },
                     ).takeIf { it.appId.isNotEmpty() }
                 }

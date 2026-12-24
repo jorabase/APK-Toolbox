@@ -371,4 +371,7 @@
     <string name="clone_lock_saved">PIN saved</string>
     <string name="clone_lock_removed">PIN removed</string>
     <string name="tracked_clones_list">Updated from this source: %1$s</string>
+    <string name="sources_partial_clone_update">%1$d dari %2$d klon tidak dapat diperbarui</string>
+    <string name="clone_custom_icon_removed">Ikon kustom dihapus</string>
+    <string name="batch_cancelled_suffix">(dibatalkan)</string>
 </resources>

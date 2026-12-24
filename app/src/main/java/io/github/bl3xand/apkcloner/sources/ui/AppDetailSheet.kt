@@ -2,8 +2,6 @@ package io.github.bl3xand.apkcloner.sources.ui
 
 import io.github.bl3xand.apkcloner.compat.versionCodeLong
 import android.content.DialogInterface
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
 import androidx.activity.result.contract.ActivityResultContracts
 import android.content.res.ColorStateList
@@ -52,6 +50,7 @@ import io.github.bl3xand.apkcloner.ui.expandFully
 import io.github.bl3xand.apkcloner.ui.main.MainActivity
 import io.github.bl3xand.apkcloner.ui.label
 import io.github.bl3xand.apkcloner.ui.markdownToSpanned
+import io.github.bl3xand.apkcloner.ui.Messages
 import io.github.bl3xand.apkcloner.ui.openUrl
 import io.github.bl3xand.apkcloner.ui.look
 import io.github.bl3xand.apkcloner.ui.clone.pickClonePermissions
@@ -78,46 +77,47 @@ class AppDetailSheet : BottomSheetDialogFragment() {
     private val appId: String get() = requireArguments().getString(ARG_ID)!!
     private val menus by lazy { AppMenus(requireContext(), viewModel) }
     private val pickIcon = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            val bitmap = runCatching {
-                requireContext().contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-            }.getOrNull()
-            val entry = viewModel.repo.entry(appId)
-            val target = entry?.app?.cloneTarget
-            if (bitmap != null && target != null) {
+        if (uri == null) return@registerForActivityResult
+        val entry = viewModel.repo.entry(appId) ?: return@registerForActivityResult
+        val target = entry.app.cloneTarget ?: return@registerForActivityResult
+        val appContext = requireContext().applicationContext
+        val originalInfo = entry.installedInfo?.takeIf { it.packageName == entry.app.id }?.applicationInfo
+        viewLifecycleOwner.lifecycleScope.launch {
+            val supported = withContext(Dispatchers.IO) {
+                originalInfo == null ||
+                    io.github.bl3xand.apkcloner.clone.build.IconBadger(appContext).canUseCustomIcon(originalInfo)
+            }
+            if (!supported) {
+                if (!isAdded) return@launch
                 // When the original is installed its icon can be checked now: a vector icon
                 // cannot take a photo, and that must be said, not silently ignored. When it
                 // is not installed, the build falls back to the chosen mark style instead.
-                val originalInfo = entry.installedInfo?.takeIf { it.packageName == entry.app.id }?.applicationInfo
-                if (originalInfo != null &&
-                    !io.github.bl3xand.apkcloner.clone.build.IconBadger(requireContext()).canUseCustomIcon(originalInfo)
-                ) {
-                    val context = requireContext()
-                    viewLifecycleOwner.lifecycleScope.launch {
-                        context.confirm(
-                            getString(R.string.clone_custom_icon),
-                            getString(R.string.clone_custom_icon_unsupported),
-                            confirmText = getString(android.R.string.ok),
-                            cancelText = null,
-                        )
-                    }
-                } else {
-                    io.github.bl3xand.apkcloner.data.CustomIcons.save(requireContext(), target, downscale(bitmap))
-                    _binding?.cloneOptions?.let { renderCustomIcon(it.buttonCustomIcon, target) }
+                requireContext().confirm(
+                    getString(R.string.clone_custom_icon),
+                    getString(R.string.clone_custom_icon_unsupported),
+                    confirmText = getString(android.R.string.ok),
+                    cancelText = null,
+                )
+                return@launch
+            }
+            val saved = withContext(Dispatchers.IO) {
+                val bitmap = io.github.bl3xand.apkcloner.data.CustomIcons.decodeFromUri(appContext, uri)
+                    ?: return@withContext false
+                try {
+                    io.github.bl3xand.apkcloner.data.CustomIcons.save(appContext, target, bitmap)
+                    true
+                } finally {
+                    if (!bitmap.isRecycled) bitmap.recycle()
                 }
+            }
+            if (saved && isAdded) {
+                _binding?.cloneOptions?.let { renderCustomIcon(it.buttonCustomIcon, target) }
             }
         }
     }
 
-    private fun downscale(bitmap: Bitmap): Bitmap {
-        val side = maxOf(bitmap.width, bitmap.height)
-        if (side <= 1024) return bitmap
-        val scale = 1024f / side
-        return Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true)
-    }
-
     private fun renderCustomIcon(button: com.google.android.material.button.MaterialButton, target: String?) {
-        val icon = target?.let { io.github.bl3xand.apkcloner.data.CustomIcons.load(requireContext(), it) }
+        val icon = target?.let { io.github.bl3xand.apkcloner.data.CustomIcons.loadPreview(requireContext(), it) }
         button.setText(if (icon == null) R.string.clone_custom_icon else R.string.clone_custom_icon_chosen)
         if (icon != null) button.icon = BitmapDrawable(resources, icon)
         else button.setIconResource(R.drawable.ic_label)
@@ -128,6 +128,8 @@ class AppDetailSheet : BottomSheetDialogFragment() {
     private var probedSize: Long? = null
     private var probedKey: String? = null
     private var lastRendered: RenderKey? = null
+    private var cachedTakenPackages: Set<String>? = null
+    private var takenPackagesLoading = false
 
     private data class RenderKey(
         val app: TrackedApp,
@@ -342,8 +344,11 @@ class AppDetailSheet : BottomSheetDialogFragment() {
             renderCustomIcon(options.buttonCustomIcon, app.cloneTarget)
             options.buttonCustomIcon.setOnClickListener { pickIcon.launch("image/*") }
             options.buttonCustomIcon.setOnLongClickListener {
-                app.cloneTarget?.let { io.github.bl3xand.apkcloner.data.CustomIcons.delete(context, it) }
-                renderCustomIcon(options.buttonCustomIcon, app.cloneTarget)
+                val target = app.cloneTarget
+                val hadIcon = target != null && io.github.bl3xand.apkcloner.data.CustomIcons.loadPreview(context, target) != null
+                target?.let { io.github.bl3xand.apkcloner.data.CustomIcons.delete(context, it) }
+                renderCustomIcon(options.buttonCustomIcon, target)
+                if (hadIcon) Messages.show(getString(R.string.clone_custom_icon_removed))
                 true
             }
             // The mark style is kept by clone package; NONE stored means no mark, whatever
@@ -440,10 +445,23 @@ class AppDetailSheet : BottomSheetDialogFragment() {
         // tracked one, or any clone already on the device - and a form prefilled with the
         // next free number lets its name, package and icon mark be chosen. The new clone
         // joins the tracked list, so the source keeps it up to date like the first.
-        val taken = runCatching {
-            context.packageManager.getInstalledPackages(0).mapTo(HashSet()) { it.packageName }
-        }.getOrDefault(emptySet())
-        val nextNumber = ClonePackages.nextFree(app.id, taken).second
+        // Avoid running getInstalledPackages(0) synchronously on every render pass.
+        val cachedTaken = cachedTakenPackages
+        if (cachedTaken == null && !takenPackagesLoading) {
+            takenPackagesLoading = true
+            val appContext = context.applicationContext
+            viewLifecycleOwner.lifecycleScope.launch {
+                val installed = withContext(Dispatchers.IO) {
+                    runCatching {
+                        appContext.packageManager.getInstalledPackages(0).mapTo(HashSet()) { it.packageName }
+                    }.getOrDefault(emptySet())
+                }
+                cachedTakenPackages = installed
+                takenPackagesLoading = false
+                if (isAdded) rerender()
+            }
+        }
+        val nextNumber = ClonePackages.nextFree(app.id, cachedTaken ?: emptySet()).second
         binding.buttonMakeAnotherClone.isVisible = offered && !draft && (active || nextNumber > 1)
         binding.buttonMakeAnotherClone.isEnabled = !busy
         binding.buttonMakeAnotherClone.setOnClickListener {
@@ -570,7 +588,7 @@ class AppDetailSheet : BottomSheetDialogFragment() {
                     },
                     note = getString(R.string.rollback_pick_note, installed),
                 )?.firstOrNull()?.toIntOrNull() ?: return@launch
-                val chosen = older[pickedIndex]
+                val chosen = older.getOrNull(pickedIndex) ?: return@launch
                 val clone = app.clonePackage != null
                 val mode = dialogs.pickFromList(
                     getString(R.string.rollback_warning_title, chosen.version),

@@ -24,6 +24,8 @@ data class MainUiState(
     /** A batch clone/export queue is running; [batchStatus] says where it is ("2/5 Name"). */
     val batchRunning: Boolean = false,
     val batchStatus: String? = null,
+    /** 0..100 while rebuilding/restoring a clone; carried in state so StateFlow emits updates. */
+    val rebuildPercent: Int? = null,
 ) {
     val permissionsGranted: Boolean get() = hasFileAccess && canInstall
 }

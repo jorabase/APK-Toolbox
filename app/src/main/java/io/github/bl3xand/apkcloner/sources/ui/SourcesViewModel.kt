@@ -27,7 +27,9 @@ import io.github.bl3xand.apkcloner.sources.model.TrackedApp
 import io.github.bl3xand.apkcloner.sources.source.SourceRegistry
 import io.github.bl3xand.apkcloner.sources.telegram.TelegramClient
 import io.github.bl3xand.apkcloner.sources.work.SourcesNotifications
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,6 +82,7 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
 
     /** Apps being downloaded or installed at the moment. */
     private val obtaining = HashSet<String>()
+    private val resumeJobs = ConcurrentHashMap<String, Job>()
 
     /** Set by the screen while it is shown; installs started here ask their questions through it. */
     var prompts: InstallPrompts? = null
@@ -141,7 +144,11 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /** The release file of this app for this device; see [trackSelfOnce]. */
-    private fun selfApkFilter(abi: String) = "$abi.*\\.apk$|APK-Toolbox-[0-9.]+\\.apk$"
+    private fun selfApkFilter(abi: String) = if (abi.isEmpty()) {
+        "APK-Toolbox-[0-9.]+\\.apk$"
+    } else {
+        "(?:^|[-.])$abi[-.].*\\.apk$|APK-Toolbox-[0-9.]+\\.apk$"
+    }
 
     /**
      * Puts right a self entry stored by an older version: its file filter matched no
@@ -402,7 +409,17 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
 
     private fun applyCloneMode(id: String, on: Boolean, existingClone: String? = null) {
         val app = repo.entry(id)?.app ?: return
-        if (on == (app.cloneTarget != null)) return
+        if (on && app.cloneTarget != null) {
+            // Adding another existing clone to an app that already tracks one.
+            if (existingClone != null && existingClone !in app.cloneTargets) {
+                val merged = (app.cloneTargets + existingClone)
+                    .distinct()
+                    .sortedBy { ClonePackages.numberOf(id, it) ?: Int.MAX_VALUE }
+                repo.saveApps(listOf(app.withCloneTargets(merged).withSetting(SettingKeys.CLONE_ACTIVE, true)))
+            }
+            return
+        }
+        if (!on && app.cloneTarget == null) return
         var updated = app.withSetting(SettingKeys.CLONE_SOURCE_SIGNER, "").withSetting(SettingKeys.CLONE_ACTIVE, false)
         if (on) {
             val context = getApplication<Application>()
@@ -411,26 +428,30 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
             // of them up to date, first one first.
             val existing = clones.entries.firstOrNull { it.key == existingClone }
                 ?: clones.entries.minByOrNull { ClonePackages.numberOf(id, it.key) ?: Int.MAX_VALUE }
-            // Without a clone to take over this only sets one up: nothing about the app changes
-            // until the clone is installed. The package offered is the first free clone
-            // slot, so a taken `.clone` moves the setup on to `.clone2` instead of
-            // landing on the app that is already there.
-            val taken = runCatching {
-                context.packageManager.getInstalledPackages(0).mapTo(HashSet()) { it.packageName }
-            }.getOrDefault(emptySet())
-            val (draftTarget, draftNumber) = ClonePackages.nextFree(id, taken)
-            val takenOver = clones.keys.sortedBy { ClonePackages.numberOf(id, it) ?: Int.MAX_VALUE }
-            updated = updated.withCloneTargets(
-                if (existing != null) takenOver else listOf(draftTarget),
-            )
-            // A second or third clone is told apart by its number unless another mark
-            // is picked in the setup.
-            if (existing == null && draftNumber > 1 &&
-                io.github.bl3xand.apkcloner.data.IconStyles.load(context, draftTarget) == null
-            ) {
-                io.github.bl3xand.apkcloner.data.IconStyles.save(
-                    context, draftTarget, io.github.bl3xand.apkcloner.clone.BadgeStyle.NUMBER,
-                )
+            if (existing != null) {
+                val takenOver = (clones.keys + listOfNotNull(existingClone))
+                    .distinct()
+                    .sortedBy { ClonePackages.numberOf(id, it) ?: Int.MAX_VALUE }
+                updated = updated.withCloneTargets(takenOver)
+            } else {
+                // Without a clone to take over this only sets one up: nothing about the app changes
+                // until the clone is installed. The package offered is the first free clone
+                // slot, so a taken `.clone` moves the setup on to `.clone2` instead of
+                // landing on the app that is already there.
+                val taken = runCatching {
+                    context.packageManager.getInstalledPackages(0).mapTo(HashSet()) { it.packageName }
+                }.getOrDefault(emptySet())
+                val (draftTarget, draftNumber) = ClonePackages.nextFree(id, taken)
+                updated = updated.withCloneTargets(listOf(draftTarget))
+                // A second or third clone is told apart by its number unless another mark
+                // is picked in the setup.
+                if (draftNumber > 1 &&
+                    io.github.bl3xand.apkcloner.data.IconStyles.load(context, draftTarget) == null
+                ) {
+                    io.github.bl3xand.apkcloner.data.IconStyles.save(
+                        context, draftTarget, io.github.bl3xand.apkcloner.clone.BadgeStyle.NUMBER,
+                    )
+                }
             }
             if (existing != null) {
                 updated = updated.withSetting(SettingKeys.CLONE_ACTIVE, true)
@@ -483,7 +504,7 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
                 }
             }
             if (repo.entry(originalPackage) != null) applyCloneMode(originalPackage, true, clonePackage)
-            repo.entry(originalPackage)?.app?.clonePackage == clonePackage
+            clonePackage in repo.entry(originalPackage)?.app?.clonePackages.orEmpty()
         }
 
     /**
@@ -716,8 +737,8 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
      * Makes one more clone of [id] next to the one there is: by default the first free
      * clone package with a number badge, or the [name], [target] package and icon [style]
      * the user chose in the form, built from the installed original or the latest release.
-     * The source keeps only its one tracked clone up to date; the new one is updated from
-     * the installed original, like any untracked clone.
+     * On success, the new clone joins the tracked clone list so the source keeps it
+     * up to date alongside the existing clones.
      */
     fun makeAnotherClone(
         id: String,
@@ -790,16 +811,23 @@ class SourcesViewModel(application: Application) : AndroidViewModel(application)
      * wait for it to let go instead of having [obtain] drop the resume as a duplicate.
      */
     fun resumeDownload(id: String) {
-        viewModelScope.launch {
-            var waitedMs = 0L
-            while (waitedMs < RESUME_WAIT_MS &&
-                (synchronized(obtaining) { id in obtaining } || id in repo.downloads.value)
-            ) {
-                delay(RESUME_POLL_MS)
-                waitedMs += RESUME_POLL_MS
+        if (resumeJobs[id]?.isActive == true) return
+        val job = viewModelScope.launch {
+            try {
+                var waitedMs = 0L
+                while (waitedMs < RESUME_WAIT_MS &&
+                    (synchronized(obtaining) { id in obtaining } || id in repo.downloads.value)
+                ) {
+                    delay(RESUME_POLL_MS)
+                    waitedMs += RESUME_POLL_MS
+                }
+                obtain(listOf(id))
+            } finally {
+                coroutineContext[Job]?.let { resumeJobs.remove(id, it) }
             }
-            obtain(listOf(id))
         }
+        resumeJobs[id] = job
+        if (!job.isActive) resumeJobs.remove(id, job)
     }
 
     fun downloadAssets(ids: List<String>) = launchReporting {

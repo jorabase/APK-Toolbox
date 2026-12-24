@@ -1,6 +1,7 @@
 package io.github.bl3xand.apkcloner.sources.source
 
 import io.github.bl3xand.apkcloner.sources.core.SourceEnv
+import io.github.bl3xand.apkcloner.sources.core.SourceError
 import io.github.bl3xand.apkcloner.sources.core.TimeBoxedRegex
 import io.github.bl3xand.apkcloner.sources.core.notForDevice
 import io.github.bl3xand.apkcloner.sources.core.androidSdkOf
@@ -25,6 +26,7 @@ import io.github.bl3xand.apkcloner.sources.model.asList
 import io.github.bl3xand.apkcloner.sources.model.asMap
 import io.github.bl3xand.apkcloner.sources.net.Http
 import io.github.bl3xand.apkcloner.sources.net.HttpResponse
+import java.util.regex.PatternSyntaxException
 import org.jsoup.Jsoup
 
 class FDroid : AppSource("FDroid") {
@@ -216,7 +218,11 @@ class FDroid : AppSource("FDroid") {
             }
         }
         if (filterVersionsByRegEx != null) {
-            val versionFilter = Regex(filterVersionsByRegEx)
+            val versionFilter = try {
+                Regex(filterVersionsByRegEx)
+            } catch (_: PatternSyntaxException) {
+                throw SourceError(Tr.get("invalidRegEx"))
+            }
             choices = emptyList()
             // A version name is short, but the pattern is user-supplied: budgeted like the rest.
             version = releases.firstOrNull {
@@ -291,7 +297,11 @@ class FDroid : AppSource("FDroid") {
             }
         }
         if (filterVersionsByRegEx != null) {
-            val versionFilter = Regex(filterVersionsByRegEx)
+            val versionFilter = try {
+                Regex(filterVersionsByRegEx)
+            } catch (_: PatternSyntaxException) {
+                throw SourceError(Tr.get("invalidRegEx"))
+            }
             releases = releases.filter { release ->
                 TimeBoxedRegex.containsMatchIn(
                     versionFilter, (release["versionName"] as? String) ?: "", TimeBoxedRegex.SHORT_INPUT_BUDGET_MS,

@@ -371,4 +371,7 @@
     <string name="clone_lock_saved">PIN saved</string>
     <string name="clone_lock_removed">PIN removed</string>
     <string name="tracked_clones_list">Updated from this source: %1$s</string>
+    <string name="sources_partial_clone_update">%2$d개 중 %1$d개 복제 앱을 업데이트할 수 없습니다</string>
+    <string name="clone_custom_icon_removed">사용자 지정 아이콘을 제거했습니다</string>
+    <string name="batch_cancelled_suffix">(취소됨)</string>
 </resources>

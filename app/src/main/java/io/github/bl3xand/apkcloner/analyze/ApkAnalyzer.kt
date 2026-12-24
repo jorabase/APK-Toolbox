@@ -15,6 +15,7 @@ import java.io.File
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
 
 /** One permission an APK asks for; [dangerous] ones can reach private data or hardware. */
 class AnalyzedPermission(val name: String, val dangerous: Boolean)
@@ -43,6 +44,8 @@ class ApkAnalysis(
     val appInfo: ApplicationInfo?,
     /** The installed package, when this is one, so its settings page can be opened. */
     val installedPackage: String?,
+    /** Temporary extracted base APK for a bundle preview; deleted when the sheet closes. */
+    val tempPreview: File? = null,
 )
 
 /**
@@ -74,7 +77,7 @@ object ApkAnalyzer {
             ZipFile(file).use { zip ->
                 zip.entries().asSequence()
                     .filter { !it.isDirectory && it.name.endsWith(".apk", ignoreCase = true) }
-                    .map { it.name to it.size }
+                    .map { it.name to it.size.coerceAtLeast(0L) }
                     .toList()
             }
         }.getOrDefault(emptyList())
@@ -86,15 +89,43 @@ object ApkAnalyzer {
                 val name = it.first.substringAfterLast('/')
                 name.startsWith("config") || name.startsWith("split")
             }.ifEmpty { inside }.maxBy { it.second }.first
-        val preview = File(file.parentFile, "analyze-base.apk")
-        ZipFile(file).use { zip ->
-            zip.getInputStream(zip.getEntry(baseName)).use { input ->
-                preview.outputStream().use { input.copyTo(it, 1 shl 16) }
+        val previewDir = file.parentFile ?: context.cacheDir
+        previewDir.mkdirs()
+        val preview = File.createTempFile("analyze-base-", ".apk", previewDir)
+        var succeeded = false
+        try {
+            val bundleAbis = sortedSetOf<String>()
+            ZipFile(file).use { zip ->
+                val baseEntry = zip.getEntry(baseName) ?: error("Missing base APK in bundle: $displayName")
+                zip.getInputStream(baseEntry).use { input ->
+                    preview.outputStream().use { input.copyTo(it, 1 shl 16) }
+                }
+                for ((entryName, _) in inside) {
+                    runCatching {
+                        val entry = zip.getEntry(entryName) ?: return@runCatching
+                        zip.getInputStream(entry).use { raw ->
+                            ZipInputStream(raw).use { inner ->
+                                while (true) {
+                                    val nested = inner.nextEntry ?: break
+                                    abiFromEntryName(nested.name)?.let { bundleAbis += it }
+                                    inner.closeEntry()
+                                }
+                            }
+                        }
+                    }
+                }
             }
+            val parts = inside.sortedByDescending { it.first == baseName }
+                .map { it.first.substringAfterLast('/') to it.second }
+            val result = singleFile(
+                context, preview, displayName, parts,
+                sizeBytes = file.length(), abisOverride = bundleAbis.toList(), tempPreview = preview,
+            )
+            succeeded = true
+            return result
+        } finally {
+            if (!succeeded) preview.delete()
         }
-        val parts = inside.sortedByDescending { it.first == baseName }
-            .map { it.first.substringAfterLast('/') to it.second }
-        return singleFile(context, preview, displayName, parts, sizeBytes = file.length())
     }
 
     private fun singleFile(
@@ -103,6 +134,8 @@ object ApkAnalyzer {
         displayName: String,
         parts: List<Pair<String, Long>>,
         sizeBytes: Long = apk.length(),
+        abisOverride: List<String>? = null,
+        tempPreview: File? = null,
     ): ApkAnalysis {
         val info = context.packageManager.getPackageArchiveInfo(apk.path, FLAGS or SIGNERS_FLAG)
             ?: error("Not a readable APK: $displayName")
@@ -111,7 +144,10 @@ object ApkAnalyzer {
             sourceDir = apk.path
             publicSourceDir = apk.path
         }
-        return describe(context, info, app, parts, listOf(apk), installedPackage = null, sizeBytes = sizeBytes)
+        return describe(
+            context, info, app, parts, listOf(apk), installedPackage = null,
+            sizeBytes = sizeBytes, abisOverride = abisOverride, tempPreview = tempPreview,
+        )
     }
 
     private fun describe(
@@ -122,6 +158,8 @@ object ApkAnalyzer {
         apkFiles: List<File>,
         installedPackage: String?,
         sizeBytes: Long = parts.sumOf { it.second },
+        abisOverride: List<String>? = null,
+        tempPreview: File? = null,
     ): ApkAnalysis {
         val packageManager = context.packageManager
         val permissions = info.requestedPermissions.orEmpty().map { name ->
@@ -152,11 +190,18 @@ object ApkAnalyzer {
             permissions = permissions,
             signer = signer,
             certSha256 = certificate?.let(CertHashes::format),
-            abis = abisOf(apkFiles),
+            abis = abisOverride ?: abisOf(apkFiles),
             features = info.reqFeatures.orEmpty().mapNotNull { it.name }.sorted(),
             appInfo = app,
             installedPackage = installedPackage,
+            tempPreview = tempPreview,
         )
+    }
+
+    /** Extracts `<abi>` from a `lib/<abi>/...` entry path, or null otherwise. */
+    internal fun abiFromEntryName(entryName: String): String? {
+        val parts = entryName.split('/')
+        return if (parts.size >= 3 && parts[0] == "lib" && parts[1].isNotEmpty()) parts[1] else null
     }
 
     /** The `lib/<abi>/` folders across the APKs; a split for one processor names it there too. */
@@ -166,8 +211,7 @@ object ApkAnalyzer {
             runCatching {
                 ZipFile(apk).use { zip ->
                     for (entry in zip.entries()) {
-                        val parts = entry.name.split('/')
-                        if (parts.size >= 3 && parts[0] == "lib" && parts[1].isNotEmpty()) abis += parts[1]
+                        abiFromEntryName(entry.name)?.let { abis += it }
                     }
                 }
             }

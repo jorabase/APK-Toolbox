@@ -374,4 +374,7 @@
     <string name="clone_lock_saved">PIN সেভ হয়েছে</string>
     <string name="clone_lock_removed">PIN সরানো হয়েছে</string>
     <string name="tracked_clones_list">Source থেকে update পায়: %1$s</string>
+    <string name="sources_partial_clone_update">%2$dটি ক্লোনের মধ্যে %1$dটি আপডেট করা যায়নি</string>
+    <string name="clone_custom_icon_removed">কাস্টম আইকন সরানো হয়েছে</string>
+    <string name="batch_cancelled_suffix">(বাতিল)</string>
 </resources>

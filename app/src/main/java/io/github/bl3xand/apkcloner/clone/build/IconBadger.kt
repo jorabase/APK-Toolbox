@@ -45,10 +45,12 @@ class IconBadger(private val context: Context) {
         val color = Color.HSVToColor(floatArrayOf(((seed.hashCode() and 0x7FFFFFFF) % 360).toFloat(), 0.75f, 0.9f))
 
         // Activities may carry an icon of their own, which the launcher prefers.
-        val activityIcons = runCatching {
-            packageManager.getPackageArchiveInfo(app.sourceDir, PackageManager.GET_ACTIVITIES)
-                ?.activities?.map { it.icon }
-        }.getOrNull().orEmpty()
+        val activityIcons = app.sourceDir?.let { sourceDir ->
+            runCatching {
+                packageManager.getPackageArchiveInfo(sourceDir, PackageManager.GET_ACTIVITIES)
+                    ?.activities?.map { it.icon }
+            }.getOrNull()
+        }.orEmpty()
 
         val result = HashMap<String, ByteArray>()
         for (icon in (listOf(app.icon) + activityIcons).filter { it != 0 }.distinct()) {
@@ -79,35 +81,42 @@ class IconBadger(private val context: Context) {
      * the icon is built in a way this cannot safely rewrite, e.g. a vector foreground.
      */
     fun customReplacements(app: ApplicationInfo, picture: Bitmap): Map<String, ByteArray> {
+        if (picture.isRecycled || picture.width <= 0 || picture.height <= 0) return emptyMap()
         val packageManager = context.packageManager
         val resources = packageManager.getResourcesForApplication(app)
         val square = centerCropSquare(picture)
-
-        val activityIcons = runCatching {
-            packageManager.getPackageArchiveInfo(app.sourceDir, PackageManager.GET_ACTIVITIES)
-                ?.activities?.map { it.icon }
-        }.getOrNull().orEmpty()
-
-        val result = HashMap<String, ByteArray>()
-        var adaptiveFailed = false
-        for (icon in (listOf(app.icon) + activityIcons).filter { it != 0 }.distinct()) {
-            for (density in DENSITIES) {
+        val croppedCopy = square !== picture
+        try {
+            val activityIcons = app.sourceDir?.let { sourceDir ->
                 runCatching {
-                    val path = resourcePath(resources, icon, density) ?: return@runCatching
-                    if (path in result) return@runCatching
-                    if (path.endsWith(".xml")) {
-                        if (!adaptiveCustom(resources, icon, square, result)) adaptiveFailed = true
-                    } else {
-                        result[path] = png(square, legacySize(density))
+                    packageManager.getPackageArchiveInfo(sourceDir, PackageManager.GET_ACTIVITIES)
+                        ?.activities?.map { it.icon }
+                }.getOrNull()
+            }.orEmpty()
+
+            val result = HashMap<String, ByteArray>()
+            var adaptiveFailed = false
+            for (icon in (listOf(app.icon) + activityIcons).filter { it != 0 }.distinct()) {
+                for (density in DENSITIES) {
+                    runCatching {
+                        val path = resourcePath(resources, icon, density) ?: return@runCatching
+                        if (path in result) return@runCatching
+                        if (path.endsWith(".xml")) {
+                            if (!adaptiveCustom(resources, icon, square, result)) adaptiveFailed = true
+                        } else {
+                            result[path] = png(square, legacySize(density))
+                        }
                     }
                 }
             }
+            // The launcher shows the adaptive icon when there is one. If that one could not take
+            // the picture (a vector foreground), replacing only the legacy bitmaps would leave
+            // the clone looking unchanged - report failure instead, so the caller can mark the
+            // icon another way and tell the user.
+            return if (adaptiveFailed) emptyMap() else result
+        } finally {
+            if (croppedCopy && !square.isRecycled) square.recycle()
         }
-        // The launcher shows the adaptive icon when there is one. If that one could not take
-        // the picture (a vector foreground), replacing only the legacy bitmaps would leave
-        // the clone looking unchanged - report failure instead, so the caller can mark the
-        // icon another way and tell the user.
-        return if (adaptiveFailed) emptyMap() else result
     }
 
     /**
@@ -118,19 +127,23 @@ class IconBadger(private val context: Context) {
     fun canUseCustomIcon(app: ApplicationInfo): Boolean {
         val packageManager = context.packageManager
         val resources = runCatching { packageManager.getResourcesForApplication(app) }.getOrNull() ?: return false
-        val activityIcons = runCatching {
-            packageManager.getPackageArchiveInfo(app.sourceDir, PackageManager.GET_ACTIVITIES)
-                ?.activities?.map { it.icon }
-        }.getOrNull().orEmpty()
+        val activityIcons = app.sourceDir?.let { sourceDir ->
+            runCatching {
+                packageManager.getPackageArchiveInfo(sourceDir, PackageManager.GET_ACTIVITIES)
+                    ?.activities?.map { it.icon }
+            }.getOrNull()
+        }.orEmpty()
         var sawIcon = false
         for (icon in (listOf(app.icon) + activityIcons).filter { it != 0 }.distinct()) {
+            var checkedAdaptive = false
             for (density in DENSITIES) {
                 val path = resourcePath(resources, icon, density) ?: continue
                 sawIcon = true
-                if (!path.endsWith(".xml")) continue
-                // An adaptive icon decides what the launcher shows; it takes a picture only
-                // when its foreground layer resolves to bitmap files.
+                if (!path.endsWith(".xml") || checkedAdaptive) continue
+                checkedAdaptive = true
+                // Match adaptiveCustom(): both background and a bitmap foreground are required.
                 val layers = adaptiveLayers(resources, icon) ?: return false
+                layers["background"]?.takeIf { it != 0 } ?: return false
                 val foreground = layers["foreground"]?.takeIf { it != 0 } ?: return false
                 val foregroundIsBitmap = DENSITIES.any { d ->
                     resourcePath(resources, foreground, d)?.endsWith(".xml") == false
@@ -224,7 +237,11 @@ class IconBadger(private val context: Context) {
     private fun png(square: Bitmap?, size: Int): ByteArray {
         val bitmap = if (square == null) Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         else Bitmap.createScaledBitmap(square, size, size, true)
-        return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        try {
+            return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        } finally {
+            if (bitmap !== square && !bitmap.isRecycled) bitmap.recycle()
+        }
     }
 
     /** Pixel size of an adaptive layer (108dp) at [density]; generous when unknown. */
@@ -255,11 +272,13 @@ class IconBadger(private val context: Context) {
     }
 
     /** A plain bitmap icon: the same picture, redrawn with the dot on it. */
-    private fun bitmapIcon(resources: Resources, icon: Int, density: Int, color: Int, style: BadgeStyle, label: String?): ByteArray {
-        val drawable = if (density == 0) resources.getDrawable(icon, null) else resources.getDrawableForDensity(icon, density, null)!!
-        val size = drawable.intrinsicWidth.coerceIn(MIN_BITMAP, MAX_BITMAP)
+    private fun bitmapIcon(resources: Resources, icon: Int, density: Int, color: Int, style: BadgeStyle, label: String?): ByteArray? {
+        val drawable = if (density == 0) resources.getDrawable(icon, null)
+            else resources.getDrawableForDensity(icon, density, null) ?: return null
+        val size = drawable.intrinsicWidth.let { if (it <= 0) MAX_BITMAP else it.coerceIn(MIN_BITMAP, MAX_BITMAP) }
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
+        try {
+            val canvas = Canvas(bitmap)
         drawable.setBounds(0, 0, size, size)
         drawable.draw(canvas)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -312,7 +331,10 @@ class IconBadger(private val context: Context) {
             paint.color = color
             canvas.drawCircle(center, center, radius, paint)
         }
-        return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+            return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        } finally {
+            if (!bitmap.isRecycled) bitmap.recycle()
+        }
     }
 
     private fun ResXmlElement.reference(resourceId: Int) {
@@ -324,11 +346,6 @@ class IconBadger(private val context: Context) {
 
     private companion object {
         const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
-        const val SHAPE_OVAL = 1
-        const val COMPLEX_RADIX_23P0 = 0
-        const val COMPLEX_RADIX_16P7 = 1
-        const val COMPLEX_RADIX_8P15 = 2
-        const val COMPLEX_RADIX_0P23 = 3
 
         // An adaptive layer is 108dp, of which the middle 72dp is seen.
         const val LAYER_DP = 108f

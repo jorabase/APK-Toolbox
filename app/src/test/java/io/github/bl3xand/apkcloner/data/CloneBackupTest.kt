@@ -78,4 +78,28 @@ class CloneBackupTest {
         assertNull(parsed.versionName)
         assertEquals(0L, parsed.versionCode)
     }
+
+    @Test
+    fun rejectsFractionalOrNegativeVersionAndBadIconTypes() {
+        assertThrows(IllegalArgumentException::class.java) {
+            CloneBackup.parse(valid.replace("\"formatVersion\": 1", "\"formatVersion\": 1.5"))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            CloneBackup.parse(valid.replace("\"formatVersion\": 1", "\"formatVersion\": 0"))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            CloneBackup.parse(valid.replace("}", """, "customIconPngBase64": 123 }"""))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            CloneBackup.parse(valid.replace("}", """, "customIconPngBase64": "" }"""))
+        }
+    }
+
+    @Test
+    fun explicitNoneStyleOverridesLegacyBadgedFlag() {
+        val parsed = CloneBackup.parse(valid.replace("\"NUMBER\"", "\"NONE\""))
+        assertTrue(parsed.badged)
+        assertEquals(BadgeStyle.NONE, parsed.iconStyle)
+        assertEquals(BadgeStyle.NONE, parsed.effectiveStyle)
+    }
 }

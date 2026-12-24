@@ -8,6 +8,8 @@ import io.github.bl3xand.apkcloner.clone.ClonePackages
 import io.github.bl3xand.apkcloner.clone.build.ApkCloner
 import io.github.bl3xand.apkcloner.data.ApkSource
 import io.github.bl3xand.apkcloner.data.AppRepository
+import io.github.bl3xand.apkcloner.data.CustomIcons
+import io.github.bl3xand.apkcloner.data.IconStyles
 import io.github.bl3xand.apkcloner.log.AppLog
 import io.github.bl3xand.apkcloner.ui.main.MainEvent
 import java.io.File
@@ -30,6 +32,7 @@ class CloneController(
     private val events: MutableSharedFlow<MainEvent>,
     private val setLoading: (Boolean) -> Unit,
     private val installedApps: () -> List<ApkSource>,
+    private val filesDir: File? = null,
 ) {
     private val pickedApk = File(tempDir, "picked.apk")
     private val sheetOutput = File(tempDir, "clone")
@@ -106,31 +109,21 @@ class CloneController(
                     AppLog.info("Cloning ${source.packageName} ${source.versionName.orEmpty()} as $newPackage (${source.apkPaths.size} files)")
                     if (removedPermissions.isNotEmpty()) AppLog.info("Clone is made without: ${removedPermissions.joinToString()}")
                     if (patches.isNotEmpty()) AppLog.info("Clone is made with patches: ${patches.joinToString()}")
-                    customIcon?.let { picture ->
-                        val filesDir = tempDir.parentFile?.parentFile?.let { File(it, "files") }
-                        if (filesDir != null) {
-                            val dir = File(filesDir, "custom-icons").apply { mkdirs() }
-                            val safe = newPackage.replace(Regex("[^A-Za-z0-9._-]"), "_")
-                            runCatching {
-                                File(dir, "$safe.png").outputStream().use { out ->
-                                    picture.compress(Bitmap.CompressFormat.PNG, 100, out)
-                                }
-                            }
-                        }
-                    }
                     // The chosen style is kept by clone package, like the picture, so every
                     // later rebuild marks the clone the same way. Switch off means NONE.
                     val style = if (badgeIcon) badgeStyle else BadgeStyle.NONE
-                    tempDir.parentFile?.parentFile?.let { File(it, "files") }?.let { filesDir ->
-                        val dir = File(filesDir, "icon-styles").apply { mkdirs() }
-                        val safe = newPackage.replace(Regex("[^A-Za-z0-9._-]"), "_")
-                        runCatching { File(dir, "$safe.txt").writeText(style.name) }
-                    }
                     val request = source.cloneRequest(newPackage, newLabel, badgeIcon, customIcon = customIcon, removedPermissions = removedPermissions, patches = patches, badgeStyle = style)
                     val startedAt = System.currentTimeMillis()
-                    CloneState.Done(cloner.clone(request, sheetOutput) { percent ->
+                    val built = cloner.clone(request, sheetOutput) { percent ->
                         _state.value = CloneState.Running(percent)
-                    }).also {
+                    }
+                    // Persist custom icon and badge style only after cloning succeeds.
+                    val targetFilesDir = filesDir ?: tempDir.parentFile?.parentFile?.let { File(it, "files") }
+                    if (targetFilesDir != null) {
+                        customIcon?.let { picture -> CustomIcons.saveToDir(targetFilesDir, newPackage, picture) }
+                        IconStyles.saveToDir(targetFilesDir, newPackage, style)
+                    }
+                    CloneState.Done(built).also {
                         AppLog.info(
                             "Cloned $newPackage: ${it.apks.sumOf(File::length) / ApkOutput.BYTES_IN_MB} MB " +
                                 "in ${(System.currentTimeMillis() - startedAt) / 1000}s (${source.apkPaths.size} file(s))"

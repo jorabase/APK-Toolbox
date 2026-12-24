@@ -1,6 +1,7 @@
 package io.github.bl3xand.apkcloner.ui.main
 
 import android.app.Application
+import android.graphics.BitmapFactory
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.bl3xand.apkcloner.R
@@ -82,7 +83,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val installing: StateFlow<Boolean> = output.installing
 
     /** Making a new clone, for the clone sheet. */
-    val cloning = CloneController(viewModelScope, cloner, repository, tempDir, output, _events, ::setLoading) { allApps }
+    val cloning = CloneController(viewModelScope, cloner, repository, tempDir, output, _events, ::setLoading, { allApps }, application.filesDir)
 
     /** Installing, exporting and merging splits, for the split sheet. */
     val splits = SplitController(application, viewModelScope, cloner, tempDir, output, _events, ::setLoading)
@@ -184,6 +185,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         target: String? = null,
         style: BadgeStyle = BadgeStyle.NUMBER,
     ): Boolean {
+        if (_uiState.value.updatingClone != null || _uiState.value.batchRunning) return false
         val original = clone.original ?: return false
         val taken = (allApps.map { it.packageName } + allClones.map { it.app.packageName }).toSet()
         val (nextTarget, nextNumber) = ClonePackages.nextFree(clone.originalPackage, taken)
@@ -196,13 +198,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         val number = ClonePackages.numberOf(clone.originalPackage, chosenTarget) ?: nextNumber
         val chosenName = name?.trim()?.takeIf { it.isNotEmpty() } ?: ClonePackages.label(original.label, number)
-        IconStyles.save(getApplication(), chosenTarget, style)
         val removed = clone.tracked?.app?.cloneRemovedPermissions ?: clone.removedPermissions
         val patches = clone.tracked?.app?.clonePatches ?: clone.patches
         AppLog.info("Making another clone of ${clone.originalPackage}: $chosenTarget as \"$chosenName\" (clone $number, $style)")
-        rebuildClones(listOf(clone), "Making another clone of") {
+        rebuildClones(
+            listOf(clone),
+            "Making another clone of",
+            onInstalled = { IconStyles.save(getApplication(), chosenTarget, style) },
+        ) {
             original.cloneRequest(
-                chosenTarget, chosenName, true, clone.key,
+                chosenTarget, chosenName, style != BadgeStyle.NONE, clone.key,
                 removed, patches, null, style,
             )
         }
@@ -276,31 +281,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // Rebuilding over a clone of ours has to sign with the key that clone carries, or
         // the system rejects the update; a fresh restore takes the active key.
         val existing = allClones.firstOrNull { it.app.packageName == backup.clonePackage }
+        // Claim updatingClone synchronously before launching so a double-tap cannot race.
+        _uiState.update { it.copy(updatingClone = backup.clonePackage, rebuildPercent = 0) }
+        rebuildPercent = 0
         viewModelScope.launch(Dispatchers.IO) {
-            _uiState.update { it.copy(updatingClone = backup.clonePackage) }
-            rebuildPercent = 0
+            val iconBitmap = backup.customIconPng?.let { bytes ->
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            }
             try {
                 AppLog.info(
                     "Restoring clone ${backup.clonePackage} from ${backup.originalPackage} " +
                         "(backup version ${backup.versionName.orEmpty()})",
                 )
-                CloneBackup.saveIcon(getApplication(), backup)
                 val style = backup.effectiveStyle
                 val request = original.cloneRequest(
                     backup.clonePackage, backup.label, style != BadgeStyle.NONE,
                     existing?.key, backup.removedPermissions, backup.patches,
-                    CustomIcons.load(getApplication(), backup.clonePackage), style,
+                    iconBitmap, style,
                 )
-                output.install(cloner.clone(request, updateOutput) { percent ->
+                val installed = output.installAndReport(cloner.clone(request, updateOutput) { percent ->
                     rebuildPercent = percent
-                    _uiState.update { it.copy() } // re-render with the new percent
+                    _uiState.update { it.copy(rebuildPercent = percent) }
                 })
-                // Only said when it really landed: a failed install is already reported
-                // by the installer path, and a cancelled prompt is not a restore.
-                val landed = runCatching {
-                    getApplication<Application>().packageManager.getPackageInfo(backup.clonePackage, 0)
-                }.isSuccess
-                if (landed) {
+                // Persist icon/style and confirm restore only when the installer really succeeded.
+                if (installed) {
+                    CloneBackup.saveIcon(getApplication(), backup)
                     _events.tryEmit(MainEvent.Message(R.string.clone_restore_done, backup.label))
                 }
             } catch (e: Exception) {
@@ -309,10 +314,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     MainEvent.Message(R.string.clone_restore_failed, e.message ?: e.javaClass.simpleName),
                 )
             } finally {
+                if (iconBitmap != null && !iconBitmap.isRecycled) iconBitmap.recycle()
                 // The installer session holds its own copy by now.
                 updateOutput.deleteRecursively()
-                _uiState.update { it.copy(updatingClone = null) }
                 rebuildPercent = null
+                _uiState.update { it.copy(updatingClone = null, rebuildPercent = null) }
             }
         }
         return true
@@ -388,29 +394,41 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * Builds each clone again from its original as [request] describes and installs the result over
      * it, one after another. [action] names what is being done, for the log.
      */
-    private fun rebuildClones(clones: List<CloneInfo>, action: String, request: (CloneInfo) -> CloneRequest?) {
-        if (clones.isEmpty() || _uiState.value.updatingClone != null) return
+    private fun rebuildClones(
+        clones: List<CloneInfo>,
+        action: String,
+        onInstalled: (() -> Unit)? = null,
+        request: (CloneInfo) -> CloneRequest?,
+    ) {
+        if (clones.isEmpty() || _uiState.value.updatingClone != null || _uiState.value.batchRunning) return
+        // Claim updatingClone synchronously to prevent double-tap launches.
+        _uiState.update { it.copy(updatingClone = clones.first().app.packageName, rebuildPercent = 0) }
+        rebuildPercent = 0
         viewModelScope.launch(Dispatchers.IO) {
-            for (clone in clones) {
-                val build = request(clone) ?: continue
-                _uiState.update { it.copy(updatingClone = clone.app.packageName) }
-                rebuildPercent = 0
-                try {
-                    AppLog.info("$action clone ${clone.app.packageName}")
-                    output.install(cloner.clone(build, updateOutput) { percent ->
-                        rebuildPercent = percent
-                        _uiState.update { it.copy() } // re-render with the new percent
-                    })
-                } catch (e: Exception) {
-                    AppLog.error("$action clone ${clone.app.packageName} failed", e)
-                    _events.tryEmit(MainEvent.Message(R.string.status_failed, e.message ?: e.javaClass.simpleName))
-                } finally {
-                    // The installer session holds its own copy by now.
-                    updateOutput.deleteRecursively()
+            try {
+                for (clone in clones) {
+                    val build = request(clone) ?: continue
+                    _uiState.update { it.copy(updatingClone = clone.app.packageName, rebuildPercent = 0) }
+                    rebuildPercent = 0
+                    try {
+                        AppLog.info("$action clone ${clone.app.packageName}")
+                        val installed = output.installAndReport(cloner.clone(build, updateOutput) { percent ->
+                            rebuildPercent = percent
+                            _uiState.update { it.copy(rebuildPercent = percent) }
+                        })
+                        if (installed) onInstalled?.invoke()
+                    } catch (e: Exception) {
+                        AppLog.error("$action clone ${clone.app.packageName} failed", e)
+                        _events.tryEmit(MainEvent.Message(R.string.status_failed, e.message ?: e.javaClass.simpleName))
+                    } finally {
+                        // The installer session holds its own copy by now.
+                        updateOutput.deleteRecursively()
+                    }
                 }
+            } finally {
+                rebuildPercent = null
+                _uiState.update { it.copy(updatingClone = null, rebuildPercent = null) }
             }
-            _uiState.update { it.copy(updatingClone = null) }
-            rebuildPercent = null
         }
     }
 
@@ -474,14 +492,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val (target, number) = ClonePackages.nextFree(source.packageName, taken)
                 taken += target
                 try {
-                    IconStyles.save(getApplication(), target, BadgeStyle.NUMBER)
                     val request = source.cloneRequest(
                         target, ClonePackages.label(source.label, number), true,
                         badgeStyle = BadgeStyle.NUMBER,
                     )
-                    output.install(cloner.clone(request, batchOutput) { })
-                    done += source.label
-                    AppLog.info("Batch clone ${index + 1}/${sources.size}: ${source.packageName} as $target")
+                    val installed = output.installAndReport(cloner.clone(request, batchOutput) { })
+                    if (installed) {
+                        IconStyles.save(getApplication(), target, BadgeStyle.NUMBER)
+                        done += source.label
+                        AppLog.info("Batch clone ${index + 1}/${sources.size}: ${source.packageName} as $target")
+                    } else {
+                        failed += "${source.label}: ${getApplication<Application>().getString(R.string.status_failed, target)}"
+                    }
                 } catch (e: Exception) {
                     AppLog.error("Batch clone of ${source.packageName} failed", e)
                     failed += "${source.label}: ${e.message ?: e.javaClass.simpleName}"
@@ -492,7 +514,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(batchRunning = false, batchStatus = null, batchSelecting = false, batchSelected = emptySet()) }
             val summary = buildString {
                 append("${done.size}/${sources.size}")
-                if (batchCancelled) append(" (cancelled)")
+                if (batchCancelled) append(" ").append(getApplication<Application>().getString(R.string.batch_cancelled_suffix))
                 if (failed.isNotEmpty()) append("\n").append(failed.joinToString("\n"))
             }
             _events.tryEmit(MainEvent.Message(R.string.batch_summary, summary))
@@ -530,9 +552,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val document = android.provider.DocumentsContract.createDocument(
                         application.contentResolver, parent, mime, name,
                     ) ?: error("Cannot create $name")
-                    val stream = application.contentResolver.openOutputStream(document, "wt")
-                    checkNotNull(stream) { "Cannot open $name" }.use { out ->
-                        if (single) writeSingleApk(source, workDir, out) else writeApksArchive(source, out)
+                    try {
+                        val stream = application.contentResolver.openOutputStream(document, "wt")
+                        checkNotNull(stream) { "Cannot open $name" }.use { out ->
+                            if (single) writeSingleApk(source, workDir, out) else writeApksArchive(source, out)
+                        }
+                    } catch (e: Exception) {
+                        // Avoid leaving empty/partial documents behind in the user's folder.
+                        runCatching { android.provider.DocumentsContract.deleteDocument(application.contentResolver, document) }
+                        throw e
                     }
                     done += source.label
                     AppLog.info("Batch export ${index + 1}/${sources.size}: ${source.packageName} as $name")
@@ -546,7 +574,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(batchRunning = false, batchStatus = null, batchSelecting = false, batchSelected = emptySet()) }
             val summary = buildString {
                 append("${done.size}/${sources.size}")
-                if (batchCancelled) append(" (cancelled)")
+                if (batchCancelled) append(" ").append(getApplication<Application>().getString(R.string.batch_cancelled_suffix))
                 if (failed.isNotEmpty()) append("\n").append(failed.joinToString("\n"))
             }
             _events.tryEmit(MainEvent.Message(R.string.batch_summary, summary))

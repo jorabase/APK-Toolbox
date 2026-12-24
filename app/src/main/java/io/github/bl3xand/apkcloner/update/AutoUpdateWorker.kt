@@ -73,11 +73,14 @@ class AutoUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWo
             InstallCoordinator.backgroundBatch {
                 for (clone in clones) {
                     if (!clone.wantsUpdate) continue
-                    val request = clone.updateRequest(io.github.bl3xand.apkcloner.data.CustomIcons.load(context, clone.app.packageName), io.github.bl3xand.apkcloner.data.IconStyles.load(context, clone.app.packageName)) ?: continue
                     if (!mayInstall) {
                         available += clone.app.label
                         continue
                     }
+                    val request = clone.updateRequest(
+                        io.github.bl3xand.apkcloner.data.CustomIcons.load(context, clone.app.packageName),
+                        io.github.bl3xand.apkcloner.data.IconStyles.load(context, clone.app.packageName),
+                    ) ?: continue
                     // Decided up front, so a clone the system would only install after a
                     // confirmation is not rebuilt for nothing.
                     if (!installer.canInstallSilently(context, clone.app)) {

@@ -10,6 +10,8 @@ enum class BadgeStyle {
     NONE, DOT, RING, NUMBER, LETTER;
 
     companion object {
+        private val CLONE_SUFFIX = Regex("""\.clone(\d*)$""")
+
         /** The stored name back to a style; null for anything unknown or absent. */
         fun of(name: String?): BadgeStyle? = entries.firstOrNull { it.name == name }
 
@@ -20,7 +22,7 @@ enum class BadgeStyle {
          */
         fun labelFor(clonePackage: String, style: BadgeStyle): String? {
             if (style != NUMBER && style != LETTER) return null
-            val number = Regex("""\.clone(\d*)$""").find(clonePackage)
+            val number = CLONE_SUFFIX.find(clonePackage)
                 ?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 } ?: 1
             return if (style == NUMBER) ((number - 1) % 9 + 1).toString()
             else ('A' + (number - 1) % 26).toString()

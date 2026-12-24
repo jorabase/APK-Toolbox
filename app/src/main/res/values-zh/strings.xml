@@ -372,4 +372,7 @@
     <string name="clone_lock_saved">PIN saved</string>
     <string name="clone_lock_removed">PIN removed</string>
     <string name="tracked_clones_list">Updated from this source: %1$s</string>
+    <string name="sources_partial_clone_update">%2$d 个克隆中有 %1$d 个无法更新</string>
+    <string name="clone_custom_icon_removed">已移除自定义图标</string>
+    <string name="batch_cancelled_suffix">(已取消)</string>
 </resources>

@@ -69,7 +69,7 @@ object CloneBackup {
             put("patches", JSONArray((tracked?.clonePatches ?: clone.patches).sorted()))
             put("badged", clone.badged)
             IconStyles.load(context, clone.app.packageName)?.let { put("iconStyle", it.name) }
-            if (iconFile.isFile) {
+            if (iconFile.isFile && iconFile.length() in 1..MAX_ICON_BYTES) {
                 put("customIconPngBase64", Base64.encodeToString(iconFile.readBytes(), Base64.NO_WRAP))
             }
             clone.app.versionName?.let { put("versionName", it) }
@@ -89,7 +89,9 @@ object CloneBackup {
         }
         val version = root.opt("formatVersion") as? Number
             ?: throw IllegalArgumentException("Not a clone backup file")
-        if (version.toInt() < 1) throw IllegalArgumentException("Not a clone backup file")
+        if (version.toDouble() != version.toInt().toDouble() || version.toInt() < 1) {
+            throw IllegalArgumentException("Not a clone backup file")
+        }
         if (version.toInt() > FORMAT_VERSION) {
             throw IllegalArgumentException(
                 "Clone backup v${version.toInt()} is newer than this app supports (v$FORMAT_VERSION)",
@@ -132,14 +134,20 @@ object CloneBackup {
         val customIconPng = when (val value = root.opt("customIconPngBase64")) {
             null, JSONObject.NULL -> null
             is String -> {
+                if (value.isBlank()) {
+                    throw IllegalArgumentException("Custom icon picture in clone backup is damaged")
+                }
                 val bytes = try {
                     Base64.decode(value, Base64.DEFAULT)
                 } catch (e: Exception) {
                     throw IllegalArgumentException("Custom icon picture in clone backup is damaged")
                 }
-                if (bytes.isEmpty() || bytes.size > MAX_ICON_BYTES ||
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size) == null
-                ) {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                if (bytes == null || bytes.isEmpty() || bytes.size > MAX_ICON_BYTES) {
+                    throw IllegalArgumentException("Custom icon picture in clone backup is damaged")
+                }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
                     throw IllegalArgumentException("Custom icon picture in clone backup is damaged")
                 }
                 bytes
@@ -169,11 +177,9 @@ object CloneBackup {
      * updates keep them. A backup with no picture or style leaves nothing stale behind.
      */
     fun saveIcon(context: Context, parsed: Parsed) {
-        val picture = parsed.customIconPng?.let {
-            BitmapFactory.decodeByteArray(it, 0, it.size)
-        }
-        if (picture != null) {
-            CustomIcons.save(context, parsed.clonePackage, picture)
+        val bytes = parsed.customIconPng
+        if (bytes != null) {
+            CustomIcons.saveBytes(context, parsed.clonePackage, bytes)
         } else {
             CustomIcons.delete(context, parsed.clonePackage)
         }

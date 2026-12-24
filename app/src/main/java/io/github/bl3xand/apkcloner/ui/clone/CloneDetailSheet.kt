@@ -1,7 +1,5 @@
 package io.github.bl3xand.apkcloner.ui.clone
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
@@ -47,31 +45,37 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
 
     private val pickIcon = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         val clone = currentClone ?: return@registerForActivityResult
-        if (uri != null) {
-            val bitmap = runCatching {
-                requireContext().contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-            }.getOrNull()
-            if (bitmap != null) {
-                val originalInfo = clone.original?.appInfo
-                if (originalInfo != null &&
-                    !io.github.bl3xand.apkcloner.clone.build.IconBadger(requireContext()).canUseCustomIcon(originalInfo)
-                ) {
-                    // A vector icon cannot take a photo: say so instead of rebuilding a
-                    // clone that looks unchanged. The mark styles below always work.
-                    val context = requireContext()
-                    viewLifecycleOwner.lifecycleScope.launch {
-                        context.confirm(
-                            getString(R.string.clone_custom_icon),
-                            getString(R.string.clone_custom_icon_unsupported),
-                            confirmText = getString(android.R.string.ok),
-                            cancelText = null,
-                        )
-                    }
-                } else {
-                    io.github.bl3xand.apkcloner.data.CustomIcons.save(requireContext(), clone.app.packageName, downscale(bitmap))
-                    rebuild(clone)
+        if (uri == null) return@registerForActivityResult
+        val appContext = requireContext().applicationContext
+        val originalInfo = clone.original?.appInfo
+        viewLifecycleOwner.lifecycleScope.launch {
+            val supported = withContext(Dispatchers.IO) {
+                originalInfo == null ||
+                    io.github.bl3xand.apkcloner.clone.build.IconBadger(appContext).canUseCustomIcon(originalInfo)
+            }
+            if (!supported) {
+                if (!isAdded) return@launch
+                // A vector icon cannot take a photo: say so instead of rebuilding a
+                // clone that looks unchanged. The mark styles below always work.
+                requireContext().confirm(
+                    getString(R.string.clone_custom_icon),
+                    getString(R.string.clone_custom_icon_unsupported),
+                    confirmText = getString(android.R.string.ok),
+                    cancelText = null,
+                )
+                return@launch
+            }
+            val saved = withContext(Dispatchers.IO) {
+                val bitmap = io.github.bl3xand.apkcloner.data.CustomIcons.decodeFromUri(appContext, uri)
+                    ?: return@withContext false
+                try {
+                    io.github.bl3xand.apkcloner.data.CustomIcons.save(appContext, clone.app.packageName, bitmap)
+                    true
+                } finally {
+                    if (!bitmap.isRecycled) bitmap.recycle()
                 }
             }
+            if (saved && isAdded) rebuild(clone)
         }
     }
 
@@ -89,11 +93,12 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
     ) { uri ->
         val clone = currentClone ?: return@registerForActivityResult
         if (uri == null) return@registerForActivityResult
+        val appContext = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
             val error = withContext(Dispatchers.IO) {
                 runCatching {
-                    val json = CloneBackup.build(requireContext(), clone)
-                    requireContext().contentResolver.openOutputStream(uri, "wt")!!.use {
+                    val json = CloneBackup.build(appContext, clone)
+                    (appContext.contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open backup destination")).use {
                         it.write(json.toByteArray())
                     }
                 }.exceptionOrNull()
@@ -103,18 +108,12 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
             } else {
                 io.github.bl3xand.apkcloner.log.AppLog.error("Creating clone backup failed", error)
             }
+            if (!isAdded) return@launch
             Messages.show(
                 if (error == null) getString(R.string.clone_backup_done)
                 else getString(R.string.clone_backup_failed, error.message ?: error.javaClass.simpleName),
             )
         }
-    }
-
-    private fun downscale(bitmap: Bitmap): Bitmap {
-        val side = maxOf(bitmap.width, bitmap.height)
-        if (side <= 1024) return bitmap
-        val scale = 1024f / side
-        return Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true)
     }
 
     /** Builds the clone again so a changed icon takes effect, data kept. */
@@ -184,7 +183,8 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
                     }
                 }
             } else if (original != null) {
-                context.pickClonePermissions(context.requestedPermissionsOf(original.apkPaths.first()), removed) { viewModel.setClonePermissions(clone, it) }
+                val basePath = original.apkPaths.firstOrNull() ?: return@setOnClickListener
+                context.pickClonePermissions(context.requestedPermissionsOf(basePath), removed) { viewModel.setClonePermissions(clone, it) }
             }
         }
         binding.permissions.buttonResetPermissions.isVisible = removed.isNotEmpty()
@@ -217,7 +217,7 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
         // A clone lives on what it is rebuilt from. One that has only an installed original - an
         // app from Google Play, say - can be handed to a source that carries the same app, and
         // then goes on being updated when the original is gone.
-        val customIcon = io.github.bl3xand.apkcloner.data.CustomIcons.load(context, clone.app.packageName)
+        val customIcon = io.github.bl3xand.apkcloner.data.CustomIcons.loadPreview(context, clone.app.packageName)
         binding.buttonCustomIcon.setText(
             if (customIcon == null) R.string.clone_custom_icon else R.string.clone_custom_icon_chosen
         )
@@ -226,7 +226,9 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
         binding.buttonCustomIcon.isEnabled = clone.canRebuild && !busy
         binding.buttonCustomIcon.setOnClickListener { pickIcon.launch("image/*") }
         binding.buttonCustomIcon.setOnLongClickListener {
+            val hadIcon = io.github.bl3xand.apkcloner.data.CustomIcons.loadPreview(context, clone.app.packageName) != null
             io.github.bl3xand.apkcloner.data.CustomIcons.delete(context, clone.app.packageName)
+            if (hadIcon) Messages.show(getString(R.string.clone_custom_icon_removed))
             rebuild(clone)
             true
         }

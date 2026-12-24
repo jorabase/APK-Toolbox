@@ -51,7 +51,7 @@ import io.github.bl3xand.apkcloner.sources.ui.SourcesDialogs
 import io.github.bl3xand.apkcloner.sources.ui.SourcesSettingsSheet
 import io.github.bl3xand.apkcloner.sources.ui.showLogSheet
 import io.github.bl3xand.apkcloner.ui.Messages
-import io.github.bl3xand.apkcloner.ui.clone.askPins
+import io.github.bl3xand.apkcloner.ui.clone.askPinsAsync
 import io.github.bl3xand.apkcloner.ui.dp
 import io.github.bl3xand.apkcloner.ui.expandFully
 import io.github.bl3xand.apkcloner.ui.showSheet
@@ -110,16 +110,18 @@ class SettingsSheet : BottomSheetDialogFragment() {
 
     private val createBackupFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@registerForActivityResult
+        val appContext = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
             val error = withContext(Dispatchers.IO) {
                 runCatching {
-                    val json = AppBackup.build(requireContext())
-                    requireContext().contentResolver.openOutputStream(uri, "wt")!!.use {
+                    val json = AppBackup.build(appContext)
+                    (appContext.contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open backup destination")).use {
                         it.write(json.toByteArray())
                     }
                 }.exceptionOrNull()
             }
             if (error == null) AppLog.info("Backup created") else AppLog.error("Creating backup failed", error)
+            if (!isAdded) return@launch
             Messages.show(
                 if (error == null) getString(R.string.backup_done)
                 else getString(R.string.backup_failed, error.message ?: error.javaClass.simpleName),
@@ -129,27 +131,39 @@ class SettingsSheet : BottomSheetDialogFragment() {
 
     private val restoreBackupFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
+        val appContext = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
             // Read and fully validate first: a bad file changes nothing.
             val parsed = withContext(Dispatchers.IO) {
                 runCatching {
-                    val text = requireContext().contentResolver.openInputStream(uri)!!
+                    val text = (appContext.contentResolver.openInputStream(uri) ?: error("Cannot open backup file"))
                         .bufferedReader().use { it.readText() }
                     AppBackup.parse(text)
                 }
             }
+            if (!isAdded) return@launch
             parsed.onFailure { error ->
                 AppLog.warn("Backup file rejected: ${error.message}")
                 Messages.show(getString(R.string.backup_failed, error.message ?: error.javaClass.simpleName))
             }.onSuccess { backup ->
                 fun restore(replace: Boolean) {
+                    val previousTheme = settings.themeMode
+                    val previousAccent = settings.accentColor
                     viewLifecycleOwner.lifecycleScope.launch {
                         val result = withContext(Dispatchers.IO) {
-                            runCatching { AppBackup.apply(requireContext(), backup, replace) }
+                            runCatching { AppBackup.apply(appContext, backup, replace) }
                         }
+                        if (!isAdded) return@launch
                         result.onSuccess { summary ->
                             Messages.show(getString(R.string.backup_restored, summary))
-                            render()
+                            if (settings.themeMode != previousTheme) {
+                                AppCompatDelegate.setDefaultNightMode(settings.themeMode.nightMode)
+                            }
+                            if (settings.accentColor != previousAccent) {
+                                activity?.recreate()
+                            } else {
+                                render()
+                            }
                         }.onFailure { error ->
                             AppLog.error("Restoring backup failed", error)
                             Messages.show(getString(R.string.backup_failed, error.message ?: error.javaClass.simpleName))
@@ -473,64 +487,70 @@ class SettingsSheet : BottomSheetDialogFragment() {
      */
     private fun setClonePin(change: Boolean) {
         val context = requireContext()
+        val appContext = context.applicationContext
         val hints = if (change) {
             listOf(R.string.clone_lock_current, R.string.clone_lock_new, R.string.clone_lock_confirm_pin)
         } else {
             listOf(R.string.clone_lock_new, R.string.clone_lock_confirm_pin)
         }
-        context.askPins(
+        context.askPinsAsync(
             getString(if (change) R.string.clone_lock_change else R.string.clone_lock_set),
             getString(R.string.clone_lock_note),
             hints,
             getString(android.R.string.ok),
-        ) { pins ->
-            val current = if (change) pins[0] else null
-            val new = pins[pins.size - 2]
-            val again = pins[pins.size - 1]
-            when {
-                current != null && !CloneLock.verify(context, current) -> {
-                    Messages.show(getString(R.string.clone_lock_wrong))
-                    false
+            check = { pins ->
+                val current = if (change) pins[0] else null
+                val new = pins[pins.size - 2]
+                val again = pins[pins.size - 1]
+                when {
+                    current != null && !CloneLock.verify(appContext, current) -> R.string.clone_lock_wrong
+                    !CloneLock.isValidPin(new) -> R.string.clone_lock_invalid
+                    new != again -> R.string.clone_lock_mismatch
+                    else -> {
+                        CloneLock.set(appContext, new)
+                        null
+                    }
                 }
-                !CloneLock.isValidPin(new) -> {
-                    Messages.show(getString(R.string.clone_lock_invalid))
+            },
+            onDone = { errorRes ->
+                if (!isAdded) return@askPinsAsync true
+                if (errorRes != null) {
+                    Messages.show(getString(errorRes))
                     false
-                }
-                new != again -> {
-                    Messages.show(getString(R.string.clone_lock_mismatch))
-                    false
-                }
-                else -> {
-                    CloneLock.set(context, new)
+                } else {
                     AppLog.info("Clone PIN lock ${if (change) "changed" else "set"}")
                     Messages.show(getString(R.string.clone_lock_saved))
                     renderCloneLock()
                     true
                 }
-            }
-        }
+            },
+        )
     }
 
     /** Removes the PIN, after the current one is proved. */
     private fun removeClonePin() {
         val context = requireContext()
-        context.askPins(
+        val appContext = context.applicationContext
+        context.askPinsAsync(
             getString(R.string.clone_lock_remove),
             getString(R.string.clone_lock_note),
             listOf(R.string.clone_lock_current),
             getString(android.R.string.ok),
-        ) { pins ->
-            if (!CloneLock.verify(context, pins.first())) {
-                Messages.show(getString(R.string.clone_lock_wrong))
-                false
-            } else {
-                CloneLock.clear(context)
-                AppLog.info("Clone PIN lock removed")
-                Messages.show(getString(R.string.clone_lock_removed))
-                renderCloneLock()
-                true
-            }
-        }
+            check = { pins -> CloneLock.verify(appContext, pins.first()) },
+            onDone = { ok ->
+                if (!isAdded) return@askPinsAsync true
+                if (!ok) {
+                    Messages.show(getString(R.string.clone_lock_wrong))
+                    false
+                } else {
+                    CloneLock.clear(appContext)
+                    AppLog.info("Clone PIN lock removed")
+                    Messages.show(getString(R.string.clone_lock_removed))
+                    renderCloneLock()
+                    true
+                }
+            },
+        )
     }
 
     private fun renderKey() {

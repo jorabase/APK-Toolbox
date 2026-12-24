@@ -27,6 +27,7 @@ import org.json.JSONObject
 object AppBackup {
 
     private const val BACKUP_VERSION = 1
+    private const val MAX_ICON_BYTES = 4 * 1024 * 1024
 
     /** A validated backup, ready to apply; counts are for telling the user what is in it. */
     class Parsed(
@@ -52,7 +53,7 @@ object AppBackup {
         }
         val icons = JSONObject()
         File(context.filesDir, "custom-icons").listFiles()?.forEach { file ->
-            if (file.name.endsWith(".png")) {
+            if (file.isFile && file.name.endsWith(".png") && file.length() in 1..MAX_ICON_BYTES) {
                 icons.put(
                     file.name.removeSuffix(".png"),
                     Base64.encodeToString(file.readBytes(), Base64.NO_WRAP),
@@ -83,8 +84,12 @@ object AppBackup {
         } catch (e: Exception) {
             throw IllegalArgumentException("Not a backup file (invalid JSON)")
         }
-        val version = root.optInt("backupVersion", -1)
-        if (version < 1) throw IllegalArgumentException("Not an APK Toolbox Max backup file")
+        val versionRaw = root.opt("backupVersion") as? Number
+            ?: throw IllegalArgumentException("Not an APK Toolbox Max backup file")
+        val version = versionRaw.toInt()
+        if (version < 1 || versionRaw.toDouble() != version.toDouble()) {
+            throw IllegalArgumentException("Not an APK Toolbox Max backup file")
+        }
         if (version > BACKUP_VERSION) {
             throw IllegalArgumentException("Backup v$version is newer than this app supports (v$BACKUP_VERSION)")
         }
@@ -99,20 +104,32 @@ object AppBackup {
             @Suppress("UNCHECKED_CAST")
             appFromStoredJson(entry as Map<String, Any?>)
         }
+        if (root.has("iconStyles") && root.optJSONObject("iconStyles") == null && !root.isNull("iconStyles")) {
+            throw IllegalArgumentException("Backup icon styles are unreadable")
+        }
         val styles = root.optJSONObject("iconStyles") ?: JSONObject()
         for (key in styles.keys()) {
-            if (BadgeStyle.of(styles.optString(key)) == null) {
-                throw IllegalArgumentException("Unknown icon style in backup: ${styles.optString(key)}")
+            val styleName = styles.opt(key) as? String
+                ?: throw IllegalArgumentException("Backup icon style is unreadable: $key")
+            if (BadgeStyle.of(styleName) == null) {
+                throw IllegalArgumentException("Unknown icon style in backup: $styleName")
             }
+        }
+        if (root.has("customIcons") && root.optJSONObject("customIcons") == null && !root.isNull("customIcons")) {
+            throw IllegalArgumentException("Backup custom icons are unreadable")
         }
         val icons = root.optJSONObject("customIcons") ?: JSONObject()
         for (key in icons.keys()) {
+            val encoded = icons.opt(key) as? String
+                ?: throw IllegalArgumentException("Custom icon picture in backup is unreadable")
             val bytes = try {
-                Base64.decode(icons.optString(key), Base64.DEFAULT)
+                Base64.decode(encoded, Base64.DEFAULT)
             } catch (e: Exception) {
                 throw IllegalArgumentException("Custom icon picture in backup is damaged")
             }
-            if (bytes.isEmpty()) throw IllegalArgumentException("Custom icon picture in backup is empty")
+            if (bytes.isEmpty() || bytes.size > MAX_ICON_BYTES) {
+                throw IllegalArgumentException("Custom icon picture in backup is damaged")
+            }
         }
         if (root.optJSONObject("appSettings") == null && root.has("appSettings")) {
             throw IllegalArgumentException("Backup app settings are unreadable")
@@ -127,11 +144,28 @@ object AppBackup {
      */
     fun apply(context: Context, parsed: Parsed, replace: Boolean): String {
         val root = parsed.root
+        // Decode every icon and validate style names before mutating any state on disk.
+        val styles = root.optJSONObject("iconStyles") ?: JSONObject()
+        val decodedStyles = styles.keys().asSequence().map { key ->
+            val style = BadgeStyle.of(styles.opt(key) as? String)
+                ?: throw IllegalArgumentException("Unknown icon style in backup: $key")
+            key to style
+        }.toList()
+        val icons = root.optJSONObject("customIcons") ?: JSONObject()
+        val decodedIcons = icons.keys().asSequence().map { key ->
+            val encoded = icons.opt(key) as? String
+                ?: throw IllegalArgumentException("Custom icon picture in backup is unreadable")
+            key to Base64.decode(encoded, Base64.DEFAULT)
+        }.toList()
+
         val repo = SourcesRepository.get(context)
-        if (replace) {
-            repo.removeApps(repo.all().map { it.app.id })
-        }
+        val previousIds = if (replace) repo.all().map { it.app.id }.toSet() else emptySet()
         val (imported, _) = repo.backup.importJson(root.getJSONObject("sources").toString())
+        if (replace) {
+            val importedIds = imported.map { it.id }.toSet()
+            val stale = previousIds - importedIds
+            if (stale.isNotEmpty()) repo.removeApps(stale.toList())
+        }
 
         val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
         val editor = prefs.edit()
@@ -142,7 +176,7 @@ object AppBackup {
                 when (val value = appSettings.get(key)) {
                     is Boolean -> editor.putBoolean(key, value)
                     is Int -> editor.putInt(key, value)
-                    is Long -> editor.putInt(key, value.toInt())
+                    is Long -> editor.putLong(key, value)
                     is Double -> editor.putFloat(key, value.toFloat())
                     is JSONArray -> editor.putStringSet(
                         key,
@@ -162,15 +196,11 @@ object AppBackup {
         }
         stylesDir.mkdirs()
         iconsDir.mkdirs()
-        val styles = root.optJSONObject("iconStyles") ?: JSONObject()
-        for (key in styles.keys()) {
-            val safe = key.replace(Regex("[^A-Za-z0-9._-]"), "_")
-            File(stylesDir, "$safe.txt").writeText(styles.optString(key))
+        for ((key, style) in decodedStyles) {
+            IconStyles.save(context, key, style)
         }
-        val icons = root.optJSONObject("customIcons") ?: JSONObject()
-        for (key in icons.keys()) {
-            val safe = key.replace(Regex("[^A-Za-z0-9._-]"), "_")
-            File(iconsDir, "$safe.png").writeBytes(Base64.decode(icons.optString(key), Base64.DEFAULT))
+        for ((key, bytes) in decodedIcons) {
+            CustomIcons.saveBytes(context, key, bytes)
         }
         AppLog.info(
             "Backup restored (${if (replace) "replace" else "merge"}): ${imported.size} tracked, " +

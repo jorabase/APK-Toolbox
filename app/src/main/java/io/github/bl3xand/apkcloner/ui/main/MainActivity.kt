@@ -90,7 +90,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val parsed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching {
-                    val text = contentResolver.openInputStream(uri)!!
+                    val text = (contentResolver.openInputStream(uri) ?: error("Cannot open backup file"))
                         .bufferedReader().use { it.readText() }
                     io.github.bl3xand.apkcloner.data.CloneBackup.parse(text)
                 }
@@ -378,6 +378,7 @@ class MainActivity : AppCompatActivity() {
         showTab()
         // The same PIN gate as tapping the clone in the list.
         openClonePage {
+            if (isFinishing || isDestroyed || supportFragmentManager.isStateSaved) return@openClonePage
             (supportFragmentManager.findFragmentByTag(CloneDetailSheet.TAG) as? CloneDetailSheet)?.dismiss()
             CloneDetailSheet.newInstance(packageName).show(supportFragmentManager, CloneDetailSheet.TAG)
         }
@@ -442,8 +443,8 @@ class MainActivity : AppCompatActivity() {
         binding.progress.isVisible = state.loading || state.batchRunning || (tab == MainTabs.CLONES && state.updatingClone != null)
         // A rebuild in progress fills the bar with its real percent; loading keeps the plain run.
         binding.progress.show(
-            state.loading || (tab == MainTabs.CLONES && state.updatingClone != null),
-            viewModel.rebuildPercent?.toDouble()?.takeIf { tab == MainTabs.CLONES && state.updatingClone != null },
+            state.loading || state.batchRunning || (tab == MainTabs.CLONES && state.updatingClone != null),
+            state.rebuildPercent?.toDouble()?.takeIf { tab == MainTabs.CLONES && state.updatingClone != null },
         )
         // The pull-to-refresh spinner goes and stops with the same work the bar shows.
         if (tab == MainTabs.CLONES) binding.swipeClones.isRefreshing = state.loading || state.updatingClone != null
@@ -482,18 +483,23 @@ class MainActivity : AppCompatActivity() {
 
     /** Hands the single .apk in the cache to whichever app the user shares it with. */
     private fun shareApk(event: MainEvent.ShareApk) {
-        val uri = androidx.core.content.FileProvider.getUriForFile(
-            this, "$packageName.sources", java.io.File(event.path),
-        )
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "application/vnd.android.package-archive"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, event.label)
-            // How it was signed travels with it, so a re-signed merge is never a surprise.
-            putExtra(Intent.EXTRA_TEXT, getString(event.note))
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        runCatching {
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                this, "$packageName.sources", java.io.File(event.path),
+            )
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/vnd.android.package-archive"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, event.label)
+                // How it was signed travels with it, so a re-signed merge is never a surprise.
+                putExtra(Intent.EXTRA_TEXT, getString(event.note))
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(intent, getString(R.string.export_single_share)))
+        }.onFailure { error ->
+            io.github.bl3xand.apkcloner.log.AppLog.error("Sharing APK failed", error)
+            Messages.show(getString(R.string.save_failed, error.message ?: error.javaClass.simpleName))
         }
-        startActivity(Intent.createChooser(intent, getString(R.string.export_single_share)))
     }
 
     /** The same files can be installed as they are or merged into one APK first. */

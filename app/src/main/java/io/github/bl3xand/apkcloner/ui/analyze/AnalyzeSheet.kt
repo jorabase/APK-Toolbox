@@ -36,6 +36,7 @@ class AnalyzeSheet : BottomSheetDialogFragment() {
 
     private var _binding: SheetAnalyzeBinding? = null
     private val binding get() = _binding!!
+    private var tempPreview: File? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = SheetAnalyzeBinding.inflate(inflater, container, false)
@@ -47,18 +48,24 @@ class AnalyzeSheet : BottomSheetDialogFragment() {
         val path = requireArguments().getString(ARG_PATH)
         val name = requireArguments().getString(ARG_NAME).orEmpty()
         binding.appCard.bind(getString(R.string.analyze_title), name.ifEmpty { packageName.orEmpty() }, null, null)
+        val appContext = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val context = requireContext()
-                    if (packageName != null) ApkAnalyzer.installed(context, packageName)
-                    else ApkAnalyzer.file(context, File(path.orEmpty()), name)
+                    if (packageName != null) ApkAnalyzer.installed(appContext, packageName)
+                    else ApkAnalyzer.file(appContext, File(path.orEmpty()), name)
                 }
             }
-            if (_binding == null) return@launch
+            if (_binding == null) {
+                result.getOrNull()?.tempPreview?.delete()
+                return@launch
+            }
             binding.progress.isVisible = false
             result.fold(
-                { render(it) },
+                {
+                    tempPreview = it.tempPreview
+                    render(it)
+                },
                 {
                     binding.textDetails.text =
                         getString(R.string.analyze_failed, it.message ?: it.javaClass.simpleName)
@@ -73,6 +80,8 @@ class AnalyzeSheet : BottomSheetDialogFragment() {
     }
 
     override fun onDestroyView() {
+        tempPreview?.delete()
+        tempPreview = null
         super.onDestroyView()
         _binding = null
     }
