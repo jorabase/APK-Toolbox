@@ -238,4 +238,26 @@
     <string name="clone_permission_absent">Không yêu cầu ở phiên bản này. Nếu quay lại thì vẫn để tắt.</string>
     <string name="clone_permission_new">Mới ở phiên bản này</string>
     <string name="button_done">Xong</string>
+    <string name="export_single">Xuất thành một APK duy nhất</string>
+    <string name="export_single_share">Chia sẻ thành một APK duy nhất</string>
+    <string name="export_single_done">Đã lưu thành một APK duy nhất</string>
+    <string name="export_single_resigned">Đã gộp thành một APK và ký lại bằng khóa của ứng dụng này: sẽ không cập nhật ứng dụng gốc.</string>
+    <string name="export_single_failed">Không thể xuất thành một APK duy nhất: %1$s</string>
+    <string name="analyze_title">Phân tích APK</string>
+    <string name="analyze_pick">Phân tích APK</string>
+    <string name="analyze_failed">Không thể phân tích: %1$s</string>
+    <string name="analyze_package">Gói</string>
+    <string name="analyze_version">Phiên bản</string>
+    <string name="analyze_size">Kích thước</string>
+    <string name="analyze_sdk">Phiên bản Android</string>
+    <string name="analyze_sdk_value">Tối thiểu %1$s · Mục tiêu %2$s</string>
+    <string name="analyze_splits">Tệp APK (%1$d)</string>
+    <string name="analyze_signer">Người ký</string>
+    <string name="analyze_cert">Chứng chỉ SHA-256</string>
+    <string name="analyze_abis">Loại bộ xử lý (ABI)</string>
+    <string name="analyze_features">Tính năng yêu cầu</string>
+    <string name="analyze_permissions">Quyền (%1$d)</string>
+    <string name="analyze_dangerous">nguy hiểm</string>
+    <string name="analyze_none">Không có</string>
+    <string name="analyze_unknown">Không rõ</string>
 </resources>

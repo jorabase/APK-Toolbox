@@ -238,4 +238,26 @@
     <string name="clone_permission_absent">이 버전에서는 요구하지 않습니다. 돌아오면 꺼진 채로 있습니다.</string>
     <string name="clone_permission_new">이 버전에서 새로 생김</string>
     <string name="button_done">완료</string>
+    <string name="export_single">단일 APK로 내보내기</string>
+    <string name="export_single_share">단일 APK로 공유</string>
+    <string name="export_single_done">단일 APK로 저장됨</string>
+    <string name="export_single_resigned">하나의 APK로 병합하고 이 앱의 키로 다시 서명했습니다: 원본 앱을 업데이트하지 않습니다.</string>
+    <string name="export_single_failed">단일 APK로 내보낼 수 없습니다: %1$s</string>
+    <string name="analyze_title">APK 분석</string>
+    <string name="analyze_pick">APK 분석</string>
+    <string name="analyze_failed">분석할 수 없습니다: %1$s</string>
+    <string name="analyze_package">패키지</string>
+    <string name="analyze_version">버전</string>
+    <string name="analyze_size">크기</string>
+    <string name="analyze_sdk">Android 버전</string>
+    <string name="analyze_sdk_value">최소 %1$s · 대상 %2$s</string>
+    <string name="analyze_splits">APK 파일 (%1$d)</string>
+    <string name="analyze_signer">서명자</string>
+    <string name="analyze_cert">인증서 SHA-256</string>
+    <string name="analyze_abis">프로세서 종류 (ABI)</string>
+    <string name="analyze_features">필수 기능</string>
+    <string name="analyze_permissions">권한 (%1$d)</string>
+    <string name="analyze_dangerous">위험</string>
+    <string name="analyze_none">없음</string>
+    <string name="analyze_unknown">알 수 없음</string>
 </resources>

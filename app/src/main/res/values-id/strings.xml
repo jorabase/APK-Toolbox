@@ -238,4 +238,26 @@
     <string name="clone_permission_absent">Tidak diminta di versi ini. Tetap mati bila kembali.</string>
     <string name="clone_permission_new">Baru di versi ini</string>
     <string name="button_done">Selesai</string>
+    <string name="export_single">Ekspor sebagai satu APK</string>
+    <string name="export_single_share">Bagikan sebagai satu APK</string>
+    <string name="export_single_done">Disimpan sebagai satu APK</string>
+    <string name="export_single_resigned">Digabungkan menjadi satu APK dan ditandatangani ulang dengan kunci aplikasi ini: tidak akan memperbarui aplikasi asli.</string>
+    <string name="export_single_failed">Tidak dapat mengekspor sebagai satu APK: %1$s</string>
+    <string name="analyze_title">Analisis APK</string>
+    <string name="analyze_pick">Analisis APK</string>
+    <string name="analyze_failed">Tidak dapat menganalisis: %1$s</string>
+    <string name="analyze_package">Paket</string>
+    <string name="analyze_version">Versi</string>
+    <string name="analyze_size">Ukuran</string>
+    <string name="analyze_sdk">Versi Android</string>
+    <string name="analyze_sdk_value">Minimum %1$s · Target %2$s</string>
+    <string name="analyze_splits">File APK (%1$d)</string>
+    <string name="analyze_signer">Penandatangan</string>
+    <string name="analyze_cert">Sertifikat SHA-256</string>
+    <string name="analyze_abis">Jenis prosesor (ABI)</string>
+    <string name="analyze_features">Fitur yang diperlukan</string>
+    <string name="analyze_permissions">Izin (%1$d)</string>
+    <string name="analyze_dangerous">berbahaya</string>
+    <string name="analyze_none">Tidak ada</string>
+    <string name="analyze_unknown">Tidak diketahui</string>
 </resources>

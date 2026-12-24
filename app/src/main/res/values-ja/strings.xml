@@ -238,4 +238,26 @@
     <string name="clone_permission_absent">このバージョンでは要求されません。戻ってきてもオフのままです。</string>
     <string name="clone_permission_new">このバージョンで新しく追加</string>
     <string name="button_done">完了</string>
+    <string name="export_single">単一のAPKとしてエクスポート</string>
+    <string name="export_single_share">単一のAPKとして共有</string>
+    <string name="export_single_done">単一のAPKとして保存しました</string>
+    <string name="export_single_resigned">1つのAPKに統合し、このアプリのキーで再署名しました。元のアプリは更新されません。</string>
+    <string name="export_single_failed">単一のAPKとしてエクスポートできませんでした: %1$s</string>
+    <string name="analyze_title">APK分析</string>
+    <string name="analyze_pick">APKを分析</string>
+    <string name="analyze_failed">分析できませんでした: %1$s</string>
+    <string name="analyze_package">パッケージ</string>
+    <string name="analyze_version">バージョン</string>
+    <string name="analyze_size">サイズ</string>
+    <string name="analyze_sdk">Androidバージョン</string>
+    <string name="analyze_sdk_value">最小 %1$s · ターゲット %2$s</string>
+    <string name="analyze_splits">APKファイル (%1$d)</string>
+    <string name="analyze_signer">署名者</string>
+    <string name="analyze_cert">証明書 SHA-256</string>
+    <string name="analyze_abis">プロセッサの種類 (ABI)</string>
+    <string name="analyze_features">必要な機能</string>
+    <string name="analyze_permissions">権限 (%1$d)</string>
+    <string name="analyze_dangerous">危険</string>
+    <string name="analyze_none">なし</string>
+    <string name="analyze_unknown">不明</string>
 </resources>

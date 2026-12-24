@@ -248,4 +248,26 @@
     <string name="clone_permission_absent">لا تطلبه هذه النسخة. إن عاد بقي متوقفًا.</string>
     <string name="clone_permission_new">جديد في هذه النسخة</string>
     <string name="button_done">تم</string>
+    <string name="export_single">تصدير كملف APK واحد</string>
+    <string name="export_single_share">مشاركة كملف APK واحد</string>
+    <string name="export_single_done">تم الحفظ كملف APK واحد</string>
+    <string name="export_single_resigned">تم الدمج في ملف APK واحد وإعادة التوقيع بمفتاح هذا التطبيق: لن يُحدّث التطبيق الأصلي.</string>
+    <string name="export_single_failed">تعذّر التصدير كملف APK واحد: %1$s</string>
+    <string name="analyze_title">تحليل APK</string>
+    <string name="analyze_pick">تحليل APK</string>
+    <string name="analyze_failed">تعذّر التحليل: %1$s</string>
+    <string name="analyze_package">الحزمة</string>
+    <string name="analyze_version">الإصدار</string>
+    <string name="analyze_size">الحجم</string>
+    <string name="analyze_sdk">إصدار Android</string>
+    <string name="analyze_sdk_value">الحد الأدنى %1$s · المستهدف %2$s</string>
+    <string name="analyze_splits">ملفات APK (%1$d)</string>
+    <string name="analyze_signer">الموقّع</string>
+    <string name="analyze_cert">شهادة SHA-256</string>
+    <string name="analyze_abis">أنواع المعالج (ABI)</string>
+    <string name="analyze_features">الميزات المطلوبة</string>
+    <string name="analyze_permissions">الأذونات (%1$d)</string>
+    <string name="analyze_dangerous">خطير</string>
+    <string name="analyze_none">لا شيء</string>
+    <string name="analyze_unknown">غير معروف</string>
 </resources>

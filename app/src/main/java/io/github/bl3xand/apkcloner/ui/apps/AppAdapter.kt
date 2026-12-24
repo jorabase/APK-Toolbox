@@ -14,6 +14,7 @@ import kotlinx.coroutines.Job
 class AppAdapter(
     private val icons: IconLoader,
     private val onClick: (ApkSource) -> Unit,
+    private val onLongClick: ((ApkSource) -> Unit)? = null,
 ) : ListAdapter<ApkSource, AppAdapter.Holder>(Diff) {
 
     class Holder(val binding: ItemAppBinding) : RecyclerView.ViewHolder(binding.root) {
@@ -34,6 +35,9 @@ class AppAdapter(
         holder.binding.textNote.visibility = if (app.origin != null) View.VISIBLE else View.GONE
         holder.binding.textNote.text = app.origin
         holder.binding.root.setOnClickListener { onClick(app) }
+        holder.binding.root.setOnLongClickListener {
+            onLongClick?.let { it(app); true } ?: false
+        }
         holder.iconJob?.cancel()
         holder.iconJob = icons.load(app, holder.binding.imageIcon)
     }

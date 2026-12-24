@@ -84,6 +84,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Installing, exporting and merging splits, for the split sheet. */
     val splits = SplitController(application, viewModelScope, cloner, tempDir, output, _events, ::setLoading)
 
+    /** Copies a picked APK/bundle into the cache so the analyzer can read it as a file. */
+    fun analyzeFile(uri: android.net.Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val result = runCatching {
+                val application = getApplication<Application>()
+                val name = application.contentResolver.query(
+                    uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null,
+                )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                    ?: uri.lastPathSegment?.substringAfterLast('/') ?: "app.apk"
+                val dir = File(application.cacheDir, "analyze").apply { deleteRecursively(); mkdirs() }
+                val target = File(dir, "input.apk")
+                val input = application.contentResolver.openInputStream(uri)
+                checkNotNull(input) { "Cannot read $name" }.use { stream ->
+                    target.outputStream().use { stream.copyTo(it, 1 shl 16) }
+                }
+                MainEvent.AnalyzeFile(target.path, name)
+            }
+            _events.tryEmit(
+                result.getOrElse {
+                    MainEvent.Message(R.string.analyze_failed, it.message ?: it.javaClass.simpleName)
+                }
+            )
+        }
+    }
+
 
     init {
         // Leftovers from a run that was killed mid-clone.

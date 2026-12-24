@@ -39,6 +39,7 @@ class SplitController(
 ) {
     private val mergeInput = File(tempDir, "merge-in")
     private val mergeWork = File(tempDir, "merge")
+    private val singleWork = File(tempDir, "single-export")
     private val loader = SplitLoader(application)
     private val merger = SplitMerger(cloner)
 
@@ -155,6 +156,110 @@ class SplitController(
                 )
             )
         }
+    }
+
+    /**
+     * One installable .apk of the shown app, saved to [uri]: a single-APK app is copied as
+     * it is, keeping its original signature; splits are merged into one APK and re-signed
+     * with this app's active key, which is said out loud because the result will not
+     * update the original app.
+     */
+    fun exportSingle(selected: Set<String>, uri: Uri) {
+        val source = source ?: return
+        saveSingle(source, selected, uri)
+    }
+
+    /** The same single .apk, handed to the share sheet instead of a chosen place. */
+    fun shareSingle(selected: Set<String>) {
+        val source = source ?: return
+        shareSingle(source, selected)
+    }
+
+    /** Single-.apk export of an installed app or clone, from its own page. */
+    fun exportSingleApp(app: ApkSource, uri: Uri) = saveSingle(loader.fromInstalled(app), null, uri)
+
+    /** Single-.apk share of an installed app or clone, from its own page. */
+    fun shareSingleApp(app: ApkSource) = shareSingle(loader.fromInstalled(app), null)
+
+    private fun saveSingle(source: SplitSource, selected: Set<String>?, uri: Uri) {
+        if (_state.value is SplitState.Running) return
+        _state.value = SplitState.Running(SplitStep.EXPORTING)
+        scope.launch(Dispatchers.IO) {
+            val result = runCatching {
+                val produced = produceSingle(source, selected)
+                val stream = application.contentResolver.openOutputStream(uri, "wt")
+                checkNotNull(stream) { "Cannot open destination" }.use { out ->
+                    produced.file.inputStream().use { it.copyTo(out, 1 shl 16) }
+                }
+                produced
+            }
+            singleWork.deleteRecursively()
+            _state.value = SplitState.Idle
+            result.fold(
+                { AppLog.info("Exported ${source.packageName} as a single APK (re-signed: ${it.resigned})") },
+                { AppLog.error("Exporting ${source.packageName} as a single APK failed", it) },
+            )
+            events.tryEmit(
+                result.fold(
+                    { MainEvent.Message(it.note) },
+                    { MainEvent.Message(R.string.export_single_failed, it.message ?: it.javaClass.simpleName) },
+                )
+            )
+        }
+    }
+
+    private fun shareSingle(source: SplitSource, selected: Set<String>?) {
+        if (_state.value is SplitState.Running) return
+        _state.value = SplitState.Running(SplitStep.EXPORTING)
+        scope.launch(Dispatchers.IO) {
+            val result = runCatching {
+                val produced = produceSingle(source, selected)
+                // Kept in the cache under the app's own name, where the FileProvider can
+                // hand it to whichever app the user shares it with.
+                val dir = File(application.cacheDir, "share").apply { deleteRecursively(); mkdirs() }
+                val name = source.label.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "app" }
+                val shared = File(dir, "$name.apk")
+                produced.file.inputStream().use { input ->
+                    shared.outputStream().use { input.copyTo(it, 1 shl 16) }
+                }
+                MainEvent.ShareApk(shared.path, source.label, produced.note)
+            }
+            singleWork.deleteRecursively()
+            _state.value = SplitState.Idle
+            result.fold(
+                { AppLog.info("Sharing ${source.packageName} as a single APK") },
+                { AppLog.error("Sharing ${source.packageName} as a single APK failed", it) },
+            )
+            events.tryEmit(
+                result.getOrElse {
+                    MainEvent.Message(R.string.export_single_failed, it.message ?: it.javaClass.simpleName)
+                }
+            )
+        }
+    }
+
+    /** The produced file and what must be said about how it was signed. */
+    private class ProducedSingle(val file: File, val resigned: Boolean, val note: Int)
+
+    private fun produceSingle(source: SplitSource, selected: Set<String>?): ProducedSingle {
+        val chosen = source.entries.filter { it.name == source.baseName || selected == null || it.name in selected }
+        if (chosen.size <= 1) {
+            // One APK already: copied byte for byte, original signature and all.
+            val file = source.materialize(setOf(source.baseName), File(singleWork, "splits")).first().second
+            return ProducedSingle(file, resigned = false, note = R.string.export_single_done)
+        }
+        val result = merger.merge(source, chosen.map { it.name }.toSet(), sign = true, force = false, singleWork) { step ->
+            _state.value = SplitState.Running(step)
+        }
+        return ProducedSingle(
+            result.apk,
+            resigned = result.signed,
+            note = when {
+                result.pairip -> R.string.merge_done_pairip
+                result.signed -> R.string.export_single_resigned
+                else -> R.string.merge_done_unsigned
+            },
+        )
     }
 
     fun startMerge(selected: Set<String>, sign: Boolean, force: Boolean) {

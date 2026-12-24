@@ -274,6 +274,16 @@
                             android:layout_height="wrap_content"
                             android:text="@string/chip_system_apps" />
 
+                        <!-- What is inside an APK file, without installing it. -->
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipAnalyze"
+                            android:textColor="@color/chip_text"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="@string/analyze_pick"
+                            app:chipIcon="@drawable/ic_info" />
+
                         <!-- On the Clones side: check every clone against its original and update those behind. -->
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipClonesRefresh"

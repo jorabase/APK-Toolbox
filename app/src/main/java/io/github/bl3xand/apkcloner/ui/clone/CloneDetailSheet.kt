@@ -71,6 +71,13 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
         }
     }
 
+    private val exportSingleAs = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/octet-stream"),
+    ) { uri ->
+        val clone = currentClone ?: return@registerForActivityResult
+        if (uri != null) viewModel.splits.exportSingleApp(clone.app, uri)
+    }
+
     private fun downscale(bitmap: Bitmap): Bitmap {
         val side = maxOf(bitmap.width, bitmap.height)
         if (side <= 1024) return bitmap
@@ -265,6 +272,21 @@ class CloneDetailSheet : BottomSheetDialogFragment() {
                     }
                 }
             }
+        }
+
+        // This clone as one .apk, and what is inside it. Exporting never rebuilds the
+        // clone, so it stays available even when there is nothing to rebuild from.
+        binding.buttonExportSingle.isEnabled = !busy
+        binding.buttonExportSingle.setOnClickListener {
+            val fileName = clone.app.label.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "app" }
+            exportSingleAs.launch(listOfNotNull(fileName, clone.app.versionName).joinToString("_") + ".apk")
+        }
+        binding.buttonShareSingle.isEnabled = !busy
+        binding.buttonShareSingle.setOnClickListener { viewModel.splits.shareSingleApp(clone.app) }
+        binding.buttonAnalyze.isEnabled = !busy
+        binding.buttonAnalyze.setOnClickListener {
+            io.github.bl3xand.apkcloner.ui.analyze.AnalyzeSheet
+                .showInstalled(parentFragmentManager, clone.app.packageName)
         }
 
         binding.switchNoUpdates.isVisible = true

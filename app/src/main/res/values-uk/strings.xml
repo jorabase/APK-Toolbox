@@ -244,4 +244,26 @@
     <string name="clone_permission_absent">У цій версії не запитується. Якщо повернеться — залишиться вимкненим.</string>
     <string name="clone_permission_new">Нове в цій версії</string>
     <string name="button_done">Готово</string>
+    <string name="export_single">Експортувати як один APK</string>
+    <string name="export_single_share">Поділитися як одним APK</string>
+    <string name="export_single_done">Збережено як один APK</string>
+    <string name="export_single_resigned">Об’єднано в один APK і повторно підписано ключем цього застосунку: він не оновить оригінальний застосунок.</string>
+    <string name="export_single_failed">Не вдалося експортувати як один APK: %1$s</string>
+    <string name="analyze_title">Аналіз APK</string>
+    <string name="analyze_pick">Аналізувати APK</string>
+    <string name="analyze_failed">Не вдалося проаналізувати: %1$s</string>
+    <string name="analyze_package">Пакет</string>
+    <string name="analyze_version">Версія</string>
+    <string name="analyze_size">Розмір</string>
+    <string name="analyze_sdk">Версія Android</string>
+    <string name="analyze_sdk_value">Мінімум %1$s · Цільова %2$s</string>
+    <string name="analyze_splits">Файли APK (%1$d)</string>
+    <string name="analyze_signer">Підписант</string>
+    <string name="analyze_cert">Сертифікат SHA-256</string>
+    <string name="analyze_abis">Типи процесорів (ABI)</string>
+    <string name="analyze_features">Потрібні функції</string>
+    <string name="analyze_permissions">Дозволи (%1$d)</string>
+    <string name="analyze_dangerous">небезпечний</string>
+    <string name="analyze_none">Немає</string>
+    <string name="analyze_unknown">Невідомо</string>
 </resources>

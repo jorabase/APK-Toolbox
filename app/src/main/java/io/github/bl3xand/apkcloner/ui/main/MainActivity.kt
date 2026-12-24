@@ -70,6 +70,9 @@ class MainActivity : AppCompatActivity() {
     private val pickToMerge = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         viewModel.splits.loadFiles(uris, SplitMode.MERGE)
     }
+    private val pickToAnalyze = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.analyzeFile(uri)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -87,7 +90,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         val icons = IconLoader(lifecycleScope, packageManager)
-        val appAdapter = AppAdapter(icons, viewModel.cloning::select)
+        // Held down, an app row shows what is inside the app instead of opening its sheet.
+        val analyzeApp = { app: io.github.bl3xand.apkcloner.data.ApkSource ->
+            io.github.bl3xand.apkcloner.ui.analyze.AnalyzeSheet.showInstalled(supportFragmentManager, app.packageName)
+        }
+        val appAdapter = AppAdapter(icons, viewModel.cloning::select, analyzeApp)
         val cloneAdapter = CloneAdapter(
             icons,
             onClick = { clone ->
@@ -105,8 +112,8 @@ class MainActivity : AppCompatActivity() {
                 }
             },
         )
-        val installAdapter = AppAdapter(icons) { viewModel.splits.selectApp(it, SplitMode.EXPORT) }
-        val splitAdapter = AppAdapter(icons) { viewModel.splits.selectApp(it, SplitMode.MERGE) }
+        val installAdapter = AppAdapter(icons, { viewModel.splits.selectApp(it, SplitMode.EXPORT) }, analyzeApp)
+        val splitAdapter = AppAdapter(icons, { viewModel.splits.selectApp(it, SplitMode.MERGE) }, analyzeApp)
         binding.listApps.adapter = appAdapter
         binding.listInstall.adapter = installAdapter
         binding.listSplit.adapter = splitAdapter
@@ -161,6 +168,7 @@ class MainActivity : AppCompatActivity() {
         binding.swipeClones.setSwipeColors()
         binding.swipeClones.setOnRefreshListener { viewModel.refreshClones() }
         binding.chipSystem.setOnCheckedChangeListener { _, checked -> viewModel.setShowSystem(checked) }
+        binding.chipAnalyze.setOnClickListener { pickToAnalyze.launch(arrayOf("*/*")) }
         binding.chipClonesFilter.setOnClickListener {
             lifecycleScope.launch { askClonesFilter(viewModel.clonesFilter)?.let(::applyClonesFilter) }
         }
@@ -371,7 +379,27 @@ class MainActivity : AppCompatActivity() {
             MainEvent.SplitSourceReady -> if (!sheetShown) SplitSheet().show(supportFragmentManager, SplitSheet.TAG)
             MainEvent.FilesReceived -> askWhatToDoWithFiles()
             is MainEvent.Message -> Messages.show(getString(event.text, event.argument))
+            is MainEvent.ShareApk -> shareApk(event)
+            is MainEvent.AnalyzeFile ->
+                io.github.bl3xand.apkcloner.ui.analyze.AnalyzeSheet
+                    .showFile(supportFragmentManager, event.path, event.name)
         }
+    }
+
+    /** Hands the single .apk in the cache to whichever app the user shares it with. */
+    private fun shareApk(event: MainEvent.ShareApk) {
+        val uri = androidx.core.content.FileProvider.getUriForFile(
+            this, "$packageName.sources", java.io.File(event.path),
+        )
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/vnd.android.package-archive"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, event.label)
+            // How it was signed travels with it, so a re-signed merge is never a surprise.
+            putExtra(Intent.EXTRA_TEXT, getString(event.note))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(Intent.createChooser(intent, getString(R.string.export_single_share)))
     }
 
     /** The same files can be installed as they are or merged into one APK first. */
@@ -389,6 +417,9 @@ class MainActivity : AppCompatActivity() {
             listOf(
                 SheetAction(R.drawable.ic_install, getString(R.string.files_action_install)) { go(SplitMode.INSTALL) },
                 SheetAction(R.drawable.ic_merge, getString(R.string.files_action_merge)) { go(SplitMode.MERGE) },
+                SheetAction(R.drawable.ic_info, getString(R.string.analyze_pick)) {
+                    uris.firstOrNull()?.let { viewModel.analyzeFile(it) }
+                },
             ),
         )
     }

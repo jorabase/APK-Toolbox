@@ -240,4 +240,26 @@
     <string name="clone_permission_absent">Bu sürümde istenmiyor. Geri gelirse kapalı kalır.</string>
     <string name="clone_permission_new">Bu sürümde yeni</string>
     <string name="button_done">Tamam</string>
+    <string name="export_single">Tek APK olarak dışa aktar</string>
+    <string name="export_single_share">Tek APK olarak paylaş</string>
+    <string name="export_single_done">Tek APK olarak kaydedildi</string>
+    <string name="export_single_resigned">Tek APK içinde birleştirildi ve bu uygulamanın anahtarıyla yeniden imzalandı: orijinal uygulamayı güncellemeyecek.</string>
+    <string name="export_single_failed">Tek APK olarak dışa aktarılamadı: %1$s</string>
+    <string name="analyze_title">APK analizi</string>
+    <string name="analyze_pick">APK analiz et</string>
+    <string name="analyze_failed">Analiz edilemedi: %1$s</string>
+    <string name="analyze_package">Paket</string>
+    <string name="analyze_version">Sürüm</string>
+    <string name="analyze_size">Boyut</string>
+    <string name="analyze_sdk">Android sürümü</string>
+    <string name="analyze_sdk_value">En az %1$s · Hedef %2$s</string>
+    <string name="analyze_splits">APK dosyaları (%1$d)</string>
+    <string name="analyze_signer">İmzalayan</string>
+    <string name="analyze_cert">Sertifika SHA-256</string>
+    <string name="analyze_abis">İşlemci türleri (ABI)</string>
+    <string name="analyze_features">Gerekli özellikler</string>
+    <string name="analyze_permissions">İzinler (%1$d)</string>
+    <string name="analyze_dangerous">tehlikeli</string>
+    <string name="analyze_none">Yok</string>
+    <string name="analyze_unknown">Bilinmiyor</string>
 </resources>

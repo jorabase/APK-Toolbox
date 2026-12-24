@@ -281,6 +281,35 @@
             android:text="@string/clone_another"
             app:icon="@drawable/ic_copy" />
 
+        <!-- This clone as one ordinary .apk file, saved or shared. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonExportSingle"
+            style="@style/Widget.ApkCloner.Button.Action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/export_single"
+            app:icon="@drawable/ic_folder" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonShareSingle"
+            style="@style/Widget.ApkCloner.Button.Action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/export_single_share"
+            app:icon="@drawable/ic_share" />
+
+        <!-- What is inside this clone: permissions, signer, size and the rest. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonAnalyze"
+            style="@style/Widget.ApkCloner.Button.Action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/analyze_pick"
+            app:icon="@drawable/ic_info" />
+
         <!-- Keeps the app at the version it has. The switch brings 8dp of its own on each side;
              the bottom margin takes it back, as far as it goes without cutting into the switch. -->
         <com.google.android.material.materialswitch.MaterialSwitch

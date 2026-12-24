@@ -241,4 +241,26 @@
     <string name="clone_permission_absent">এই version এটি চায় না। আবার এলে বন্ধই থাকবে।</string>
     <string name="clone_permission_new">এই version-এ নতুন</string>
     <string name="button_done">হয়ে গেছে</string>
+    <string name="export_single">একটা APK হিসেবে export</string>
+    <string name="export_single_share">একটা APK হিসেবে share</string>
+    <string name="export_single_done">একটা APK হিসেবে save হয়েছে</string>
+    <string name="export_single_resigned">একটা APK-তে merge করে এই অ্যাপের key দিয়ে আবার sign করা হয়েছে: এটা মূল অ্যাপকে update করবে না।</string>
+    <string name="export_single_failed">একটা APK হিসেবে export করা যায়নি: %1$s</string>
+    <string name="analyze_title">APK বিশ্লেষণ</string>
+    <string name="analyze_pick">APK বিশ্লেষণ করুন</string>
+    <string name="analyze_failed">বিশ্লেষণ করা যায়নি: %1$s</string>
+    <string name="analyze_package">Package</string>
+    <string name="analyze_version">Version</string>
+    <string name="analyze_size">Size</string>
+    <string name="analyze_sdk">Android version</string>
+    <string name="analyze_sdk_value">সর্বনিম্ন %1$s · Target %2$s</string>
+    <string name="analyze_splits">APK ফাইল (%1$d)</string>
+    <string name="analyze_signer">Signer</string>
+    <string name="analyze_cert">Certificate SHA-256</string>
+    <string name="analyze_abis">Processor-এর ধরন (ABI)</string>
+    <string name="analyze_features">প্রয়োজনীয় feature</string>
+    <string name="analyze_permissions">Permission (%1$d)</string>
+    <string name="analyze_dangerous">বিপজ্জনক</string>
+    <string name="analyze_none">নেই</string>
+    <string name="analyze_unknown">অজানা</string>
 </resources>

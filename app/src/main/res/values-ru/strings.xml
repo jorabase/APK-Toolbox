@@ -245,4 +245,26 @@
     <string name="clone_permission_absent">В этой версии не запрашивается. Если вернётся — останется выключенным.</string>
     <string name="clone_permission_new">Новое в этой версии</string>
     <string name="button_done">Готово</string>
+    <string name="export_single">Экспортировать как один APK</string>
+    <string name="export_single_share">Поделиться как одним APK</string>
+    <string name="export_single_done">Сохранено как один APK</string>
+    <string name="export_single_resigned">Объединено в один APK и повторно подписано ключом этого приложения: оно не обновит исходное приложение.</string>
+    <string name="export_single_failed">Не удалось экспортировать как один APK: %1$s</string>
+    <string name="analyze_title">Анализ APK</string>
+    <string name="analyze_pick">Анализировать APK</string>
+    <string name="analyze_failed">Не удалось проанализировать: %1$s</string>
+    <string name="analyze_package">Пакет</string>
+    <string name="analyze_version">Версия</string>
+    <string name="analyze_size">Размер</string>
+    <string name="analyze_sdk">Версия Android</string>
+    <string name="analyze_sdk_value">Минимум %1$s · Целевая %2$s</string>
+    <string name="analyze_splits">Файлы APK (%1$d)</string>
+    <string name="analyze_signer">Подписант</string>
+    <string name="analyze_cert">Сертификат SHA-256</string>
+    <string name="analyze_abis">Типы процессоров (ABI)</string>
+    <string name="analyze_features">Требуемые функции</string>
+    <string name="analyze_permissions">Разрешения (%1$d)</string>
+    <string name="analyze_dangerous">опасное</string>
+    <string name="analyze_none">Нет</string>
+    <string name="analyze_unknown">Неизвестно</string>
 </resources>

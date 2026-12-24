@@ -47,6 +47,9 @@ class SplitSheet : BottomSheetDialogFragment() {
     private val exportAs = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) viewModel.splits.export(selected(), uri)
     }
+    private val exportSingleAs = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) viewModel.splits.exportSingle(selected(), uri)
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = SheetSplitBinding.inflate(inflater, container, false)
@@ -122,6 +125,23 @@ class SplitSheet : BottomSheetDialogFragment() {
         }
         binding.buttonInstall.setOnClickListener { viewModel.splits.installMerged() }
         binding.buttonSave.setOnClickListener { saveAs.launch(fileName + MERGED_SUFFIX) }
+        // A single ordinary .apk next to the .apks export, and what is inside the app.
+        binding.singleActions.isVisible = mode == SplitMode.EXPORT
+        binding.buttonExportSingle.setOnClickListener {
+            exportSingleAs.launch(listOfNotNull(fileName, source.versionName).joinToString("_") + ".apk")
+        }
+        binding.buttonShareSingle.setOnClickListener { viewModel.splits.shareSingle(selected()) }
+        binding.buttonAnalyze.setOnClickListener {
+            val bundle = source.bundle
+            if (bundle != null) {
+                io.github.bl3xand.apkcloner.ui.analyze.AnalyzeSheet
+                    .showFile(parentFragmentManager, bundle.path, source.label)
+            } else {
+                source.packageName?.let {
+                    io.github.bl3xand.apkcloner.ui.analyze.AnalyzeSheet.showInstalled(parentFragmentManager, it)
+                }
+            }
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -196,6 +216,11 @@ class SplitSheet : BottomSheetDialogFragment() {
         binding.switchObb.isEnabled = editable
         binding.buttonAction.isEnabled = !running && !installing
         binding.buttonAction.isVisible = done == null
+        binding.buttonExportSingle.isEnabled = !running && !installing
+        binding.buttonShareSingle.isEnabled = !running && !installing
+        binding.buttonAnalyze.isEnabled = !running && !installing
+        binding.buttonAnalyze.isVisible = done == null
+        if (done != null) binding.singleActions.isVisible = false
         binding.resultActions.isVisible = done != null
         // An unsigned APK cannot be installed, only saved.
         binding.buttonInstall.isEnabled = done?.result?.signed == true && !installing

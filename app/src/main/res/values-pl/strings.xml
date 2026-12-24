@@ -244,4 +244,26 @@
     <string name="clone_permission_absent">W tej wersji nie jest wymagane. Jeśli wróci, zostaje wyłączone.</string>
     <string name="clone_permission_new">Nowe w tej wersji</string>
     <string name="button_done">Gotowe</string>
+    <string name="export_single">Eksportuj jako pojedynczy APK</string>
+    <string name="export_single_share">Udostępnij jako pojedynczy APK</string>
+    <string name="export_single_done">Zapisano jako pojedynczy APK</string>
+    <string name="export_single_resigned">Połączono w jeden APK i ponownie podpisano kluczem tej aplikacji: nie zaktualizuje oryginalnej aplikacji.</string>
+    <string name="export_single_failed">Nie udało się wyeksportować jako pojedynczy APK: %1$s</string>
+    <string name="analyze_title">Analiza APK</string>
+    <string name="analyze_pick">Analizuj APK</string>
+    <string name="analyze_failed">Nie udało się przeanalizować: %1$s</string>
+    <string name="analyze_package">Pakiet</string>
+    <string name="analyze_version">Wersja</string>
+    <string name="analyze_size">Rozmiar</string>
+    <string name="analyze_sdk">Wersja Androida</string>
+    <string name="analyze_sdk_value">Minimum %1$s · Docelowa %2$s</string>
+    <string name="analyze_splits">Pliki APK (%1$d)</string>
+    <string name="analyze_signer">Podpisujący</string>
+    <string name="analyze_cert">Certyfikat SHA-256</string>
+    <string name="analyze_abis">Typy procesorów (ABI)</string>
+    <string name="analyze_features">Wymagane funkcje</string>
+    <string name="analyze_permissions">Uprawnienia (%1$d)</string>
+    <string name="analyze_dangerous">niebezpieczne</string>
+    <string name="analyze_none">Brak</string>
+    <string name="analyze_unknown">Nieznane</string>
 </resources>

@@ -3,4 +3,5 @@
     <external-cache-path name="sources" path="sources/" />
     <cache-path name="sources_internal" path="sources/" />
     <cache-path name="sources_share" path="sources_share/" />
+    <cache-path name="share" path="share/" />
 </paths>

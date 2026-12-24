@@ -248,4 +248,26 @@
     <string name="clone_permission_absent">Not asked for by this version. Stays off if it comes back.</string>
     <string name="clone_permission_new">New in this version</string>
     <string name="button_done">Done</string>
+    <string name="export_single">Export as a single APK</string>
+    <string name="export_single_share">Share as a single APK</string>
+    <string name="export_single_done">Saved as a single APK</string>
+    <string name="export_single_resigned">Merged into one APK and re-signed with this app\'s key: it will not update the original app.</string>
+    <string name="export_single_failed">Could not export as a single APK: %1$s</string>
+    <string name="analyze_title">APK analysis</string>
+    <string name="analyze_pick">Analyze APK</string>
+    <string name="analyze_failed">Could not analyze: %1$s</string>
+    <string name="analyze_package">Package</string>
+    <string name="analyze_version">Version</string>
+    <string name="analyze_size">Size</string>
+    <string name="analyze_sdk">Android version</string>
+    <string name="analyze_sdk_value">Minimum %1$s · Target %2$s</string>
+    <string name="analyze_splits">APK files (%1$d)</string>
+    <string name="analyze_signer">Signer</string>
+    <string name="analyze_cert">Certificate SHA-256</string>
+    <string name="analyze_abis">Processor types (ABI)</string>
+    <string name="analyze_features">Required features</string>
+    <string name="analyze_permissions">Permissions (%1$d)</string>
+    <string name="analyze_dangerous">dangerous</string>
+    <string name="analyze_none">None</string>
+    <string name="analyze_unknown">Unknown</string>
 </resources>

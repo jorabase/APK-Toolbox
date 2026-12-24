@@ -162,6 +162,50 @@
             app:iconGravity="textStart"
             app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.Medium" />
 
+        <!-- One ordinary .apk instead of an .apks archive, and what is inside the app. -->
+        <LinearLayout
+            android:id="@+id/singleActions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonExportSingle"
+                style="@style/Widget.Material3Expressive.Button.TonalButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/export_single"
+                app:icon="@drawable/ic_folder"
+                app:iconGravity="textStart"
+                app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.Medium" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonShareSingle"
+                style="@style/Widget.Material3Expressive.Button.TonalButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="@string/export_single_share"
+                app:icon="@drawable/ic_share"
+                app:iconGravity="textStart"
+                app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.Medium" />
+
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonAnalyze"
+            style="@style/Widget.Material3Expressive.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/analyze_pick"
+            app:icon="@drawable/ic_info"
+            app:iconGravity="textStart"
+            app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.Medium" />
+
         <!-- A plain row: a button group would animate the widths of its buttons on every press. -->
         <LinearLayout
             android:id="@+id/resultActions"
